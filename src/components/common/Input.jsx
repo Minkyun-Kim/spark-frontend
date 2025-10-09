@@ -1,8 +1,11 @@
-const Input = ({ label, id, ...inputProps }) => {
+const Input = ({ label, id, className = '', inputClassName = '', ...inputProps }) => {
+  const wrapperClass = ['spark-field', className].filter(Boolean).join(' ');
+  const fieldClass = ['spark-input', inputClassName].filter(Boolean).join(' ');
+
   return (
-    <label style={{ display: 'block' }}>
-      {label && <span style={{ display: 'block', marginBottom: 4 }}>{label}</span>}
-      <input id={id} {...inputProps} />
+    <label className={wrapperClass}>
+      {label && <span className="spark-field__label">{label}</span>}
+      <input id={id} className={fieldClass} {...inputProps} />
     </label>
   );
 };

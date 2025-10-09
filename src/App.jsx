@@ -1,5 +1,4 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import './App.css';
 
 import HomePage from './pages/HomePage.jsx';
 import LoveAndSparkPage from './pages/LoveAndSparkPage.jsx';

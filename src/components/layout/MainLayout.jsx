@@ -1,18 +1,36 @@
-import { Link } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
+import '../../styles/mobile.css';
 
 const MainLayout = ({ children }) => {
+  const navItems = [
+    { to: '/home', label: 'Home' },
+    { to: '/love-and-spark', label: 'Love & Spark' },
+    { to: '/wind-and-spark', label: 'Wind & Spark' },
+  ];
+
   return (
-    <div className="main-layout">
-      <header className="site-header">
-        <div className="brand">Spark</div>
-        <nav>
-          <Link to="/home">Home</Link>
-          <Link to="/love-and-spark">Love &amp; Spark</Link>
-          <Link to="/wind-and-spark">Wind &amp; Spark</Link>
-        </nav>
+    <div className="mobile-app">
+      <header className="mobile-header">
+        <div>
+          <div className="mobile-brand">Spark</div>
+          <p className="mobile-tagline">새로운 인연, 손안에서 시작해요.</p>
+        </div>
+        <span className="mobile-session">모바일 서비스</span>
       </header>
-      <main>{children}</main>
-      <footer className="site-footer">© {new Date().getFullYear()} Spark</footer>
+      <main className="mobile-content">{children}</main>
+      <nav className="mobile-nav">
+        {navItems.map(({ to, label }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+              `mobile-nav__link${isActive ? ' mobile-nav__link--active' : ''}`
+            }
+          >
+            {label}
+          </NavLink>
+        ))}
+      </nav>
     </div>
   );
 };
