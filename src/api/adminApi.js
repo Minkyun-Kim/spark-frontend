@@ -1,15 +1,89 @@
-const API_BASE_URL = '/api/admin';
+const API_BASE_URL = 'http://localhost:8080/admin';
 
-// Placeholder admin API helpers. Replace with real HTTP requests when backend is ready.
+const defaultHeaders = {
+  'Content-Type': 'application/json',
+  Accept: 'application/json',
+};
+
+const handleResponse = async (response) => {
+  if (!response.ok) {
+    let message = `요청이 실패했습니다. (HTTP ${response.status})`;
+
+    try {
+      const errorBody = await response.json();
+      if (errorBody?.message) {
+        message = errorBody.message;
+      }
+    } catch {
+      // ignore JSON parse error
+    }
+
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
+  }
+
+  if (response.status === 204) {
+    return null;
+  }
+
+  return response.json();
+};
+
 export const adminApi = {
+  async listMeetings(signal) {
+    const response = await fetch(`${API_BASE_URL}/meetings`, {
+      method: 'GET',
+      headers: defaultHeaders,
+      signal,
+    });
+    return handleResponse(response);
+  },
+
   async createMeeting(payload) {
-    console.warn('adminApi.createMeeting is not implemented yet', payload);
-    return Promise.resolve({ success: false });
+    const response = await fetch(`${API_BASE_URL}/meetings`, {
+      method: 'POST',
+      headers: defaultHeaders,
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(response);
   },
-  async getMeetingDetail(meetingId) {
-    console.warn('adminApi.getMeetingDetail is not implemented yet', meetingId);
-    return Promise.resolve({ meetingId });
+
+  async getMeetingDetail(meetingId, signal) {
+    const response = await fetch(`${API_BASE_URL}/meetings/${meetingId}`, {
+      method: 'GET',
+      headers: defaultHeaders,
+      signal,
+    });
+    return handleResponse(response);
   },
+
+  async addParticipant(meetingId, payload) {
+    const response = await fetch(`${API_BASE_URL}/meetings/${meetingId}/participants`, {
+      method: 'POST',
+      headers: defaultHeaders,
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(response);
+  },
+
+  async updateParticipant(meetingId, participantId, payload) {
+    const response = await fetch(`${API_BASE_URL}/meetings/${meetingId}/participants/${participantId}`, {
+      method: 'PUT',
+      headers: defaultHeaders,
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(response);
+  },
+
+  async removeParticipant(meetingId, participantId) {
+    const response = await fetch(`${API_BASE_URL}/meetings/${meetingId}/participants/${participantId}`, {
+      method: 'DELETE',
+      headers: defaultHeaders,
+    });
+    return handleResponse(response);
+  },
+
   async listProfiles(params = {}) {
     console.warn('adminApi.listProfiles is not implemented yet', params);
     return Promise.resolve({ items: [], total: 0 });

@@ -1,12 +1,443 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout.jsx';
+import Button from '../../components/common/Button.jsx';
+import Input from '../../components/common/Input.jsx';
+import AdminModal from '../../components/admin/AdminModal.jsx';
+import { adminApi } from '../../api/adminApi.js';
+
+const STATUS_LABEL = {
+  SCHEDULED: '예정',
+  FINISHED: '종료',
+  CANCELLED: '취소',
+};
+
+const GENDER_LABEL = {
+  MALE: '남성',
+  FEMALE: '여성',
+  OTHER: '기타',
+  UNKNOWN: '미입력',
+};
+
+const formatDateTime = (value) => {
+  if (!value) return '-';
+  const date = new Date(value);
+  return new Intl.DateTimeFormat('ko-KR', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+};
+
+const buildInitialParticipantForm = () => ({
+  participantId: null,
+  nickname: '',
+  name: '',
+  gender: 'FEMALE',
+  participantNumber: '',
+  selectablePartnerCount: '2',
+});
 
 const MeetingDetailPage = () => {
+  const { meetingId } = useParams();
+  const [meeting, setMeeting] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [pageError, setPageError] = useState('');
+  const [participantModalOpen, setParticipantModalOpen] = useState(false);
+  const [participantForm, setParticipantForm] = useState(buildInitialParticipantForm);
+  const [participantSubmitting, setParticipantSubmitting] = useState(false);
+  const [participantError, setParticipantError] = useState('');
+
+  useEffect(() => {
+    let isMounted = true;
+    const controller = new AbortController();
+
+    const fetchMeeting = async () => {
+      try {
+        const detail = await adminApi.getMeetingDetail(meetingId, controller.signal);
+        if (isMounted) {
+          setMeeting(detail);
+          setPageError('');
+        }
+      } catch (fetchError) {
+        if (fetchError.name === 'AbortError') {
+          return;
+        }
+        console.error('[MeetingDetailPage] getMeetingDetail failed', fetchError);
+        if (isMounted) {
+          setPageError(fetchError.message ?? '모임 정보를 불러오지 못했습니다.');
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchMeeting();
+    return () => {
+      isMounted = false;
+      controller.abort();
+    };
+  }, [meetingId]);
+
+  const participantsById = useMemo(() => {
+    if (!meeting?.participants) return {};
+    return meeting.participants.reduce((acc, participant) => {
+      acc[participant.participantId] = participant;
+      return acc;
+    }, {});
+  }, [meeting]);
+
+  const openParticipantModal = (participant = null) => {
+    if (participant) {
+      setParticipantForm({
+        participantId: participant.participantId,
+        nickname: participant.nickname ?? '',
+        name: participant.name ?? '',
+        gender: participant.gender ?? 'UNKNOWN',
+        participantNumber: String(participant.participantNumber ?? ''),
+        selectablePartnerCount: String(participant.selectablePartnerCount ?? '2'),
+      });
+    } else {
+      setParticipantForm(buildInitialParticipantForm());
+    }
+    setParticipantError('');
+    setParticipantModalOpen(true);
+  };
+
+  const closeParticipantModal = () => {
+    setParticipantModalOpen(false);
+    setParticipantSubmitting(false);
+  };
+
+  const handleParticipantChange = (event) => {
+    const { name, value } = event.target;
+    setParticipantForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleParticipantSubmit = async (event) => {
+    event.preventDefault();
+    if (!meeting) return;
+
+    if (!participantForm.name || !participantForm.participantNumber) {
+      setParticipantError('참가자 정보를 모두 입력해주세요.');
+      return;
+    }
+
+    setParticipantSubmitting(true);
+    setParticipantError('');
+
+    const payload = {
+      nickname: participantForm.nickname.trim(),
+      name: participantForm.name.trim(),
+      participantNumber: Number(participantForm.participantNumber),
+      gender: participantForm.gender,
+      selectablePartnerCount: Number(participantForm.selectablePartnerCount),
+    };
+
+    try {
+      if (participantForm.participantId) {
+        await adminApi.updateParticipant(meetingId, participantForm.participantId, payload);
+      } else {
+        await adminApi.addParticipant(meetingId, payload);
+      }
+      const refreshed = await adminApi.getMeetingDetail(meetingId);
+      setMeeting(refreshed);
+      setPageError('');
+      closeParticipantModal();
+    } catch (submitError) {
+      console.error('[MeetingDetailPage] participant submit failed', submitError);
+      setParticipantError('참가자 저장 중 문제가 발생했습니다.');
+    } finally {
+      setParticipantSubmitting(false);
+    }
+  };
+
+  const handleRemoveParticipant = async (participantId) => {
+    if (!meeting) return;
+    try {
+      await adminApi.removeParticipant(meetingId, participantId);
+      const refreshed = await adminApi.getMeetingDetail(meetingId);
+      setMeeting(refreshed);
+      setPageError('');
+    } catch (removeError) {
+      console.error('[MeetingDetailPage] remove participant failed', removeError);
+      setPageError(removeError.message ?? '참가자를 삭제하지 못했습니다.');
+    }
+  };
+
+  if (loading) {
+    return (
+      <AdminLayout>
+        <div className="admin-page">
+          <div className="admin-card admin-card--center">모임 정보를 불러오는 중입니다...</div>
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  if (pageError && !meeting) {
+    return (
+      <AdminLayout>
+        <div className="admin-page">
+          <div className="admin-card admin-card--center">
+            <p>{pageError}</p>
+            <Link to="/admin/meetings" className="spark-button spark-button--secondary">
+              목록으로 돌아가기
+            </Link>
+          </div>
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  if (!meeting) {
+    return null;
+  }
+
   return (
     <AdminLayout>
-      <section>
-        <h2>모임 상세</h2>
-        <p>선택한 모임의 참가자, 일정, 투표 결과를 확인하세요.</p>
-      </section>
+      <div className="admin-page">
+        {pageError && (
+          <div className="admin-alert" role="alert">
+            {pageError}
+          </div>
+        )}
+        <header className="admin-page__header admin-page__header--detail">
+          <div>
+            <Link to="/admin/meetings" className="spark-button spark-button--ghost">
+              ← 모임 목록으로
+            </Link>
+            <h1>{meeting.name}</h1>
+            <p>모임 정보를 확인하고 참가자 관리를 진행하세요.</p>
+          </div>
+          <div className="admin-header__meta">
+            <span className={`admin-badge admin-badge--${meeting.status.toLowerCase()}`}>
+              {STATUS_LABEL[meeting.status] ?? meeting.status}
+            </span>
+            <Button variant="secondary" onClick={() => openParticipantModal(null)}>
+              + 참가자 추가
+            </Button>
+          </div>
+        </header>
+
+        <section className="admin-card">
+          <div className="admin-card__header">
+            <h2>모임 정보</h2>
+          </div>
+          <div className="admin-grid admin-grid--info">
+            <div>
+              <span className="admin-grid__label">모임 이름</span>
+              <strong className="admin-grid__value">{meeting.name}</strong>
+            </div>
+            <div>
+              <span className="admin-grid__label">모임 날짜</span>
+              <strong className="admin-grid__value">{formatDateTime(meeting.meetingDate)}</strong>
+            </div>
+            <div>
+              <span className="admin-grid__label">장소</span>
+              <strong className="admin-grid__value">{meeting.location || '-'}</strong>
+            </div>
+            <div>
+              <span className="admin-grid__label">접속 코드</span>
+              <strong className="admin-grid__value">{meeting.accessCode}</strong>
+            </div>
+          </div>
+        </section>
+
+        <section className="admin-card">
+          <div className="admin-card__header">
+            <h2>참가자 관리</h2>
+            <span className="admin-card__meta">{meeting.participants.length}명 참가</span>
+          </div>
+
+          {meeting.participants.length === 0 ? (
+            <div className="admin-card__empty">
+              등록된 참가자가 없습니다.{' '}
+              <button type="button" onClick={() => openParticipantModal(null)}>
+                참가자를 추가해보세요.
+              </button>
+            </div>
+          ) : (
+            <div className="admin-table__wrapper">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>별명</th>
+                    <th>이름</th>
+                    <th>성별</th>
+                    <th>선택 가능 인원</th>
+                    <th>액션</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {meeting.participants
+                    .slice()
+                    .sort((a, b) => a.participantNumber - b.participantNumber)
+                    .map((participant) => (
+                      <tr key={participant.participantId}>
+                        <td>{participant.participantNumber}</td>
+                        <td>{participant.nickname || '-'}</td>
+                        <td>{participant.name}</td>
+                        <td>{GENDER_LABEL[participant.gender] ?? participant.gender}</td>
+                        <td>{participant.selectablePartnerCount}</td>
+                        <td className="admin-table__actions">
+                          <Button
+                            variant="secondary"
+                            onClick={() => openParticipantModal(participant)}
+                            className="admin-table__action"
+                          >
+                            수정
+                          </Button>
+                          <Button
+                            variant="danger"
+                            onClick={() => handleRemoveParticipant(participant.participantId)}
+                            className="admin-table__action"
+                          >
+                            삭제
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {meeting.status === 'FINISHED' && (
+          <section className="admin-card">
+            <div className="admin-card__header">
+              <h2>투표 및 매칭 결과</h2>
+              <span className="admin-card__meta">
+                투표 {meeting.votes.length}건 · 매칭 {meeting.matches.length}쌍
+              </span>
+            </div>
+            <div className="admin-grid admin-grid--results">
+              <div className="admin-result">
+                <h3>투표 현황</h3>
+                {meeting.votes.length === 0 ? (
+                  <p className="admin-card__empty">투표 데이터가 없습니다.</p>
+                ) : (
+                  <table className="admin-table admin-table--compact">
+                    <thead>
+                      <tr>
+                        <th>투표자</th>
+                        <th>선택한 참가자</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {meeting.votes.map((vote, index) => (
+                        <tr key={`${vote.voterId}-${vote.votedId}-${index}`}>
+                          <td>{participantsById[vote.voterId]?.nickname ?? vote.voterId}</td>
+                          <td>{participantsById[vote.votedId]?.nickname ?? vote.votedId}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+              <div className="admin-result">
+                <h3>매칭 결과</h3>
+                {meeting.matches.length === 0 ? (
+                  <p className="admin-card__empty">매칭된 커플이 없습니다.</p>
+                ) : (
+                  <table className="admin-table admin-table--compact">
+                    <thead>
+                      <tr>
+                        <th>참가자 A</th>
+                        <th>참가자 B</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {meeting.matches.map((match, index) => (
+                        <tr key={`${match.participant1Id}-${match.participant2Id}-${index}`}>
+                          <td>{participantsById[match.participant1Id]?.nickname ?? match.participant1Id}</td>
+                          <td>{participantsById[match.participant2Id]?.nickname ?? match.participant2Id}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
+
+      <AdminModal
+        title={participantForm.participantId ? '참가자 수정' : '새 참가자 추가'}
+        isOpen={participantModalOpen}
+        onClose={closeParticipantModal}
+        footer={
+          <div className="admin-modal__actions">
+            <Button type="button" variant="secondary" onClick={closeParticipantModal} disabled={participantSubmitting}>
+              취소
+            </Button>
+            <Button type="submit" form="participant-form" disabled={participantSubmitting}>
+              {participantSubmitting ? '저장 중...' : '저장'}
+            </Button>
+          </div>
+        }
+      >
+        <form id="participant-form" className="admin-form" onSubmit={handleParticipantSubmit}>
+          <Input
+            name="nickname"
+            label="별명 (선택)"
+            placeholder="예: 와인러버"
+            value={participantForm.nickname}
+            onChange={handleParticipantChange}
+          />
+          <Input
+            name="name"
+            label="이름"
+            placeholder="예: 김나영"
+            value={participantForm.name}
+            onChange={handleParticipantChange}
+            required
+          />
+          <Input
+            name="participantNumber"
+            type="number"
+            min="1"
+            label="참가자 번호"
+            placeholder="예: 1"
+            value={participantForm.participantNumber}
+            onChange={handleParticipantChange}
+            required
+          />
+
+          <label className="spark-field">
+            <span className="spark-field__label">성별</span>
+            <select
+              name="gender"
+              value={participantForm.gender}
+              onChange={handleParticipantChange}
+              className="spark-input"
+            >
+              <option value="FEMALE">여성</option>
+              <option value="MALE">남성</option>
+              <option value="OTHER">기타</option>
+              <option value="UNKNOWN">미입력</option>
+            </select>
+          </label>
+
+          <Input
+            name="selectablePartnerCount"
+            type="number"
+            min="1"
+            label="선택 가능 인원"
+            placeholder="예: 2"
+            value={participantForm.selectablePartnerCount}
+            onChange={handleParticipantChange}
+          />
+          {participantError && <p className="admin-form__error">{participantError}</p>}
+        </form>
+      </AdminModal>
     </AdminLayout>
   );
 };
