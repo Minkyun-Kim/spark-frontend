@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import './App.css';
 
 import HomePage from './pages/HomePage.jsx';
@@ -16,7 +16,8 @@ import WindAndSparkVotePage from './pages/user/WindAndSparkVotePage.jsx';
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
+      <Route path="/" element={<Navigate to="/home" replace />} />
+      <Route path="/home" element={<HomePage />} />
       <Route path="/love-and-spark" element={<LoveAndSparkPage />} />
       <Route path="/wind-and-spark" element={<WindAndSparkPage />} />
       <Route path="/wind-and-spark/vote" element={<WindAndSparkVotePage />} />

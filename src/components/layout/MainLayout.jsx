@@ -6,9 +6,9 @@ const MainLayout = ({ children }) => {
       <header className="site-header">
         <div className="brand">Spark</div>
         <nav>
-          <Link to="/">Home</Link>
-          <Link to="/love-and-spark">Love & Spark</Link>
-          <Link to="/wind-and-spark">Wind & Spark</Link>
+          <Link to="/home">Home</Link>
+          <Link to="/love-and-spark">Love &amp; Spark</Link>
+          <Link to="/wind-and-spark">Wind &amp; Spark</Link>
         </nav>
       </header>
       <main>{children}</main>
