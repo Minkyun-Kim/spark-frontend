@@ -76,12 +76,21 @@ export const adminApi = {
     return handleResponse(response);
   },
 
+  async deleteMeeting(meetingId) {
+    const response = await fetch(`${API_BASE_URL}/meetings/${meetingId}`, {
+      method: 'DELETE',
+      headers: defaultHeaders,
+    });
+    return handleResponse(response);
+  },
+
   async removeParticipant(meetingId, participantId) {
     const response = await fetch(`${API_BASE_URL}/meetings/${meetingId}/participants/${participantId}`, {
       method: 'DELETE',
       headers: defaultHeaders,
     });
-    return handleResponse(response);
+    const result = await handleResponse(response);
+    return result ?? { success: true };
   },
 
   async listProfiles(params = {}) {

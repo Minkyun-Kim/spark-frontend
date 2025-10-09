@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout.jsx';
 import Button from '../../components/common/Button.jsx';
 import Input from '../../components/common/Input.jsx';
@@ -42,6 +42,7 @@ const buildInitialParticipantForm = () => ({
 
 const MeetingDetailPage = () => {
   const { meetingId } = useParams();
+  const navigate = useNavigate();
   const [meeting, setMeeting] = useState(null);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
@@ -49,6 +50,7 @@ const MeetingDetailPage = () => {
   const [participantForm, setParticipantForm] = useState(buildInitialParticipantForm);
   const [participantSubmitting, setParticipantSubmitting] = useState(false);
   const [participantError, setParticipantError] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -158,14 +160,45 @@ const MeetingDetailPage = () => {
 
   const handleRemoveParticipant = async (participantId) => {
     if (!meeting) return;
+    const target = participantsById[participantId];
+    const confirmed = window.confirm(
+      `'${target?.nickname || target?.name || '참가자'}' 정보를 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.`,
+    );
+    if (!confirmed) {
+      return;
+    }
     try {
-      await adminApi.removeParticipant(meetingId, participantId);
+      const { success } = await adminApi.removeParticipant(meetingId, participantId);
+      if (success === false) {
+        throw new Error('삭제 결과가 성공으로 돌아오지 않았습니다.');
+      }
       const refreshed = await adminApi.getMeetingDetail(meetingId);
       setMeeting(refreshed);
       setPageError('');
     } catch (removeError) {
       console.error('[MeetingDetailPage] remove participant failed', removeError);
       setPageError(removeError.message ?? '참가자를 삭제하지 못했습니다.');
+    }
+  };
+
+  const handleDeleteMeeting = async () => {
+    if (!meeting) return;
+    const confirmed = window.confirm(
+      `'${meeting.name}' 모임을 삭제하시겠습니까? 삭제 시 모든 참가자 및 매칭 데이터가 함께 제거됩니다.`,
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      await adminApi.deleteMeeting(meetingId);
+      navigate('/admin/meetings', { replace: true });
+    } catch (deleteError) {
+      console.error('[MeetingDetailPage] deleteMeeting failed', deleteError);
+      setPageError(deleteError.message ?? '모임을 삭제하지 못했습니다.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -220,6 +253,9 @@ const MeetingDetailPage = () => {
             </span>
             <Button variant="secondary" onClick={() => openParticipantModal(null)}>
               + 참가자 추가
+            </Button>
+            <Button variant="danger" onClick={handleDeleteMeeting} disabled={deleting}>
+              {deleting ? '삭제 중...' : '모임 삭제'}
             </Button>
           </div>
         </header>

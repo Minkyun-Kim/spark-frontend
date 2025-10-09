@@ -39,6 +39,7 @@ const MeetingListPage = () => {
   const [formState, setFormState] = useState(createInitialFormState);
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -127,6 +128,26 @@ const MeetingListPage = () => {
     }
   };
 
+  const handleDeleteMeeting = async (meetingId, meetingName) => {
+    const confirmed = window.confirm(`'${meetingName}' 모임을 삭제하시겠습니까? 삭제 후 되돌릴 수 없습니다.`);
+    if (!confirmed) {
+      return;
+    }
+
+    setDeletingId(meetingId);
+    try {
+      await adminApi.deleteMeeting(meetingId);
+      const refreshed = await adminApi.listMeetings();
+      setMeetings(refreshed);
+      setPageError('');
+    } catch (error) {
+      console.error('[MeetingListPage] deleteMeeting failed', error);
+      setPageError(error.message ?? '모임을 삭제하지 못했습니다.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <AdminLayout>
       <div className="admin-page">
@@ -181,10 +202,21 @@ const MeetingListPage = () => {
                           {MEETING_STATUS_LABEL[meeting.status] ?? meeting.status}
                         </span>
                       </td>
-                      <td>
-                        <Link to={`/admin/meetings/${meeting.meetingId}`} className="spark-button spark-button--ghost">
+                      <td className="admin-table__actions">
+                        <Link
+                          to={`/admin/meetings/${meeting.meetingId}`}
+                          className="spark-button spark-button--ghost admin-table__action"
+                        >
                           상세 보기
                         </Link>
+                        <Button
+                          variant="danger"
+                          className="admin-table__action"
+                          onClick={() => handleDeleteMeeting(meeting.meetingId, meeting.name)}
+                          disabled={deletingId === meeting.meetingId}
+                        >
+                          {deletingId === meeting.meetingId ? '삭제 중...' : '삭제'}
+                        </Button>
                       </td>
                     </tr>
                   ))}
