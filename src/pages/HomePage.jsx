@@ -11,6 +11,7 @@ const serviceCards = [
     description: '프리미엄 상담과 매칭 서비스 소개',
     image: loveHomeImage,
     alt: 'Love and Spark 서비스 소개 이미지',
+    cta: 'Love and Spark 바로가기',
   },
   {
     to: '/wine-and-spark',
@@ -18,6 +19,7 @@ const serviceCards = [
     description: '와인 파티에서 만나는 새로운 인연',
     image: wineHomeImage,
     alt: 'Wine and Spark 서비스 소개 이미지',
+    cta: 'Wine and Spark 둘러보기',
   },
 ];
 

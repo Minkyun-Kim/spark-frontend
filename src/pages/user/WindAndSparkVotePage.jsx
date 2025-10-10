@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import MainLayout from '../../components/layout/MainLayout.jsx';
 import Button from '../../components/common/Button.jsx';
 import Input from '../../components/common/Input.jsx';
 import { meetingPublicApi } from '../../api/meetingPublicApi.js';
+import loveHomeImage from '../../assets/images/love_and_spark_intro_home.png';
 
 const Stage = {
   AUTH: 'AUTH',
@@ -481,9 +483,19 @@ const WindAndSparkVotePage = () => {
             </div>
             <div className="mobile-card">
               <h3 className="mobile-card__title">Love and Spark 안내</h3>
-              <p className="mobile-card__body">
-                더 많은 만남이 궁금하다면 Love and Spark를 확인해 보세요. 새로운 연애의 시작을 도와드릴게요.
-              </p>
+              <Link to="/love-and-spark" className="mobile-service-card">
+                <img
+                  src={loveHomeImage}
+                  alt="Love and Spark 서비스 소개 이미지"
+                  className="mobile-service-card__image"
+                />
+                <div className="mobile-service-card__meta">
+                  <strong className="mobile-service-card__title">Love and Spark 둘러보기</strong>
+                  <span className="mobile-service-card__description">
+                    더 많은 만남이 궁금하다면 Love and Spark를 확인해 보세요. 새로운 연애의 시작을 도와드릴게요.
+                  </span>
+                </div>
+              </Link>
             </div>
           </>
         )}
