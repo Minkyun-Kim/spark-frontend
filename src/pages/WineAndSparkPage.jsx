@@ -1,6 +1,6 @@
 import MainLayout from '../components/layout/MainLayout.jsx';
 
-import wineIntro00 from '../assets/images/wine_and_spark_intro_00.png';
+import wineIntro00 from '../assets/images/wine_and_spark_intro_00.jpeg';
 import wineIntro01 from '../assets/images/wine_and_spark_intro_01.jpeg';
 import wineIntro02 from '../assets/images/wine_and_spark_intro_02.png';
 import wineIntro03 from '../assets/images/wine_and_spark_intro_03.png';
