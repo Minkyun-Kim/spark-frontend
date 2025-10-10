@@ -1,6 +1,26 @@
 import { Link } from 'react-router-dom';
 import MainLayout from '../components/layout/MainLayout.jsx';
 
+import loveHomeImage from '../assets/images/love_and_spark_intro_home.png';
+import wineHomeImage from '../assets/images/wine_and_spark_intro_home.jpeg';
+
+const serviceCards = [
+  {
+    to: '/love-and-spark',
+    label: 'Love & Spark',
+    description: '프리미엄 상담과 매칭 서비스 소개',
+    image: loveHomeImage,
+    alt: 'Love and Spark 서비스 소개 이미지',
+  },
+  {
+    to: '/wine-and-spark',
+    label: 'Wine & Spark',
+    description: '와인 파티에서 만나는 새로운 인연',
+    image: wineHomeImage,
+    alt: 'Wine and Spark 서비스 소개 이미지',
+  },
+];
+
 const HomePage = () => {
   return (
     <MainLayout>
@@ -9,16 +29,17 @@ const HomePage = () => {
         <p className="mobile-lead">
           Love and Spark와 Wine and Spark에서 맞춤형 매칭과 현장 설렘을 한 번에 경험하세요.
         </p>
-        <div className="mobile-cta">
-          <Link to="/love-and-spark" className="spark-button mobile-cta__button">
-            Love &amp; Spark 살펴보기
-          </Link>
-          <Link
-            to="/wine-and-spark"
-            className="spark-button spark-button--secondary mobile-cta__button"
-          >
-            Wine &amp; Spark 알아보기
-          </Link>
+
+        <div className="mobile-service-grid">
+          {serviceCards.map(({ to, label, description, image, alt }) => (
+            <Link key={to} to={to} className="mobile-service-card">
+              <img src={image} alt={alt} className="mobile-service-card__image" />
+              <div className="mobile-service-card__meta">
+                <strong className="mobile-service-card__title">{label}</strong>
+                <span className="mobile-service-card__description">{description}</span>
+              </div>
+            </Link>
+          ))}
         </div>
       </section>
       <section>

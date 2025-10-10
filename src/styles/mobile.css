@@ -197,6 +197,64 @@
   font-weight: 600;
 }
 
+.mobile-service-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.mobile-service-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  display: block;
+  color: inherit;
+  box-shadow: 0 16px 36px -28px rgba(15, 23, 42, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mobile-service-card:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.4);
+  outline-offset: 4px;
+}
+
+.mobile-service-card:active {
+  transform: scale(0.98);
+}
+
+.mobile-service-card:hover {
+  box-shadow: 0 20px 40px -26px rgba(15, 23, 42, 0.55);
+}
+
+.mobile-service-card__image {
+  width: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.mobile-service-card__meta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.8) 100%);
+  color: #ffffff;
+}
+
+.mobile-service-card__title {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.mobile-service-card__description {
+  font-size: 0.85rem;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
 .mobile-image-stack {
   display: flex;
   flex-direction: column;
