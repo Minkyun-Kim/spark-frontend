@@ -323,142 +323,152 @@ const WindAndSparkVotePage = () => {
           </p>
         </div>
 
-        <div className="mobile-card">
-          <h2 className="mobile-card__title">참가자 인증</h2>
-          <form className="mobile-form" onSubmit={handleAuthenticate}>
-            <label className="spark-field">
-              <span className="spark-field__label">참여 모임</span>
-              <select
-                className="spark-input"
-                value={authForm.meetingId}
-                onChange={handleAuthInputChange('meetingId')}
-                disabled={meetingsLoading || activeMeetings.length === 0}
-              >
-                <option value="">모임을 선택하세요</option>
-                {activeMeetings.map((meeting) => (
-                  <option key={meeting.meetingId} value={meeting.meetingId}>
-                    {meeting.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+        {stage === Stage.AUTH && (
+          <div className="mobile-card">
+            <h2 className="mobile-card__title">참가자 인증</h2>
+            <form className="mobile-form" onSubmit={handleAuthenticate}>
+              <label className="spark-field">
+                <span className="spark-field__label">참여 모임</span>
+                <select
+                  className="spark-input"
+                  value={authForm.meetingId}
+                  onChange={handleAuthInputChange('meetingId')}
+                  disabled={meetingsLoading || activeMeetings.length === 0}
+                >
+                  <option value="">모임을 선택하세요</option>
+                  {activeMeetings.map((meeting) => (
+                    <option key={meeting.meetingId} value={meeting.meetingId}>
+                      {meeting.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-            <div className="spark-field">
-              <span className="spark-field__label">성별</span>
-              <div className="mobile-radio-group">
-                <label className="mobile-radio">
-                  <input
-                    type="radio"
-                    name="auth-gender"
-                    value="MALE"
-                    checked={authForm.gender === 'MALE'}
-                    onChange={handleAuthInputChange('gender')}
-                    required
-                  />
-                  <span>남성</span>
-                </label>
-                <label className="mobile-radio">
-                  <input
-                    type="radio"
-                    name="auth-gender"
-                    value="FEMALE"
-                    checked={authForm.gender === 'FEMALE'}
-                    onChange={handleAuthInputChange('gender')}
-                    required
-                  />
-                  <span>여성</span>
-                </label>
+              <div className="spark-field">
+                <span className="spark-field__label">성별</span>
+                <div className="mobile-radio-group">
+                  <label className="mobile-radio">
+                    <input
+                      type="radio"
+                      name="auth-gender"
+                      value="MALE"
+                      checked={authForm.gender === 'MALE'}
+                      onChange={handleAuthInputChange('gender')}
+                      required
+                    />
+                    <span>남성</span>
+                  </label>
+                  <label className="mobile-radio">
+                    <input
+                      type="radio"
+                      name="auth-gender"
+                      value="FEMALE"
+                      checked={authForm.gender === 'FEMALE'}
+                      onChange={handleAuthInputChange('gender')}
+                      required
+                    />
+                    <span>여성</span>
+                  </label>
+                </div>
               </div>
-            </div>
 
-            <Input
-              type="number"
-              inputMode="numeric"
-              label="참가자 번호"
-              placeholder="배정받은 번호를 입력해 주세요."
-              value={authForm.participantNumber}
-              onChange={handleAuthInputChange('participantNumber')}
-              min="1"
-              required
-            />
-            {participantNumbersError && <p className="spark-error-message">{participantNumbersError}</p>}
-            <Input
-              label="본명"
-              placeholder="김와스"
-              value={authForm.name}
-              onChange={handleAuthInputChange('name')}
-              required
-            />
-            <Input
-              label="입장 코드"
-              placeholder="모임 진행팀이 안내한 코드를 입력하세요."
-              value={authForm.accessCode}
-              onChange={handleAuthInputChange('accessCode')}
-              required
-            />
+              <Input
+                type="number"
+                inputMode="numeric"
+                label="참가자 번호"
+                placeholder="배정받은 번호를 입력해 주세요."
+                value={authForm.participantNumber}
+                onChange={handleAuthInputChange('participantNumber')}
+                min="1"
+                required
+              />
+              {participantNumbersError && <p className="spark-error-message">{participantNumbersError}</p>}
+              <Input
+                label="본명"
+                placeholder="김와스"
+                value={authForm.name}
+                onChange={handleAuthInputChange('name')}
+                required
+              />
+              <Input
+                label="입장 코드"
+                placeholder="모임 진행팀이 안내한 코드를 입력하세요."
+                value={authForm.accessCode}
+                onChange={handleAuthInputChange('accessCode')}
+                required
+              />
 
-            {(authError || meetingsError) && (
-              <p className="spark-error-message">{authError || meetingsError}</p>
-            )}
+              {(authError || meetingsError) && (
+                <p className="spark-error-message">{authError || meetingsError}</p>
+              )}
 
-            <div className="mobile-form__actions">
-              <Button type="submit" className="mobile-form__submit" disabled={authenticating}>
-                {authenticating ? '인증 중...' : '입장'}
-              </Button>
-            </div>
-          </form>
-        </div>
+              <div className="mobile-form__actions">
+                <Button type="submit" className="mobile-form__submit" disabled={authenticating}>
+                  {authenticating ? '인증 중...' : '입장'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        )}
 
         {stage === Stage.VOTE && participantInfo && (
-          <div className="mobile-card">
-            <h2 className="mobile-card__title">이성 선택</h2>
-            <p className="mobile-card__body">
-              {participantInfo.nickname ? `${participantInfo.nickname}님은 ` : ''}
-              {selectableCount > 0
-                ? `최대 ${selectableCount}명까지 선택할 수 있어요.`
-                : '선택 가능한 인원에 제한이 없어요.'}
-            </p>
-
-            <div className="mobile-chip-row">
-              <button
-                type="button"
-                className={`mobile-chip${selectedPartners.length === 0 ? ' mobile-chip--selected' : ''}`}
-                onClick={handleSelectNone}
-              >
-                선택 없음
-              </button>
-              {candidateNumbers.map((partnerNumber) => {
-                const isSelected = selectedPartners.includes(partnerNumber);
-                return (
-                  <button
-                    key={partnerNumber}
-                    type="button"
-                    className={`mobile-chip${isSelected ? ' mobile-chip--selected' : ''}`}
-                    onClick={() => handleTogglePartner(partnerNumber)}
-                  >
-                    {partnerNumber}번
-                  </button>
-                );
-              })}
+          <>
+            <div className="mobile-card mobile-card--info">
+              <h2 className="mobile-card__title">참가자 인증이 완료되었어요!</h2>
+              <p className="mobile-card__body">
+                이제 마음에 드는 상대를 선택해 주세요. 서로가 맞선택하면 매칭이 성사됩니다.
+              </p>
             </div>
+            <div className="mobile-card">
+              <h2 className="mobile-card__title">이성 선택</h2>
+              <p className="mobile-card__body">
+                {participantInfo.nickname ? `${participantInfo.nickname}님은 ` : ''}
+                {selectableCount > 0
+                  ? `최대 ${selectableCount}명까지 선택할 수 있어요.`
+                  : '선택 가능한 인원에 제한이 없어요.'}
+              </p>
 
-            {voteError && <p className="spark-error-message">{voteError}</p>}
-            <p className="mobile-card__meta">
-              현재 선택: {selectedPartners.length}명
-              {selectableCount > 0 ? ` / ${selectableCount}명` : ' (제한 없음)'}
-            </p>
+              <div className="mobile-chip-row">
+                <button
+                  type="button"
+                  className={`mobile-chip${selectedPartners.length === 0 ? ' mobile-chip--selected' : ''}`}
+                  onClick={handleSelectNone}
+                >
+                  선택 없음
+                </button>
+                {candidateNumbers.map((partnerNumber) => {
+                  const isSelected = selectedPartners.includes(partnerNumber);
+                  return (
+                    <button
+                      key={partnerNumber}
+                      type="button"
+                      className={`mobile-chip${isSelected ? ' mobile-chip--selected' : ''}`}
+                      onClick={() => handleTogglePartner(partnerNumber)}
+                    >
+                      {partnerNumber}번
+                    </button>
+                  );
+                })}
+              </div>
 
-            <div className="mobile-form__actions">
-              <Button
-                type="button"
-                className="mobile-form__submit"
-                onClick={handleSubmitVote}
-                disabled={!canSubmitVote}
-              >
-                {submittingVote ? '제출 중...' : '최종 제출'}
-              </Button>
+              {voteError && <p className="spark-error-message">{voteError}</p>}
+              <p className="mobile-card__meta">
+                현재 선택: {selectedPartners.length}명
+                {selectableCount > 0 ? ` / ${selectableCount}명` : ' (제한 없음)'}
+              </p>
+
+              <div className="mobile-form__actions">
+                <Button
+                  type="button"
+                  className="mobile-form__submit"
+                  onClick={handleSubmitVote}
+                  disabled={!canSubmitVote}
+                >
+                  {submittingVote ? '제출 중...' : '최종 제출'}
+                </Button>
+              </div>
             </div>
-          </div>
+          </>
         )}
 
         {stage === Stage.COMPLETE && (
