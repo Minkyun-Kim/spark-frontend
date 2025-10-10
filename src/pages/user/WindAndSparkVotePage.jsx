@@ -18,6 +18,7 @@ const WindAndSparkVotePage = () => {
   const [authForm, setAuthForm] = useState({
     meetingId: '',
     participantNumber: '',
+    gender: '',
     name: '',
     accessCode: '',
   });
@@ -26,6 +27,7 @@ const WindAndSparkVotePage = () => {
 
   const [participantInfo, setParticipantInfo] = useState(null);
   const [participantNumbers, setParticipantNumbers] = useState(null);
+  const [participantNumbersError, setParticipantNumbersError] = useState('');
   const [stage, setStage] = useState(Stage.AUTH);
 
   const [selectedPartners, setSelectedPartners] = useState([]);
@@ -42,7 +44,12 @@ const WindAndSparkVotePage = () => {
       .then((meetings) => {
         setActiveMeetings(meetings ?? []);
         if (!authForm.meetingId && meetings?.length) {
-          setAuthForm((prev) => ({ ...prev, meetingId: String(meetings[0].meetingId) }));
+          setAuthForm((prev) => ({
+            ...prev,
+            meetingId: String(meetings[0].meetingId),
+            participantNumber: '',
+            gender: '',
+          }));
         }
       })
       .catch((error) => {
@@ -57,6 +64,32 @@ const WindAndSparkVotePage = () => {
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const meetingId = Number(authForm.meetingId);
+    if (!meetingId) {
+      setParticipantNumbers(null);
+      setParticipantNumbersError('');
+      return;
+    }
+
+    const controller = new AbortController();
+    setParticipantNumbersError('');
+
+    meetingPublicApi
+      .getParticipantNumbers(meetingId, controller.signal)
+      .then((numbers) => {
+        setParticipantNumbers(numbers);
+      })
+      .catch((error) => {
+        if (error.name !== 'AbortError') {
+          setParticipantNumbers(null);
+          setParticipantNumbersError(error.message ?? '참가자 번호를 불러오지 못했습니다.');
+        }
+      });
+
+    return () => controller.abort();
+  }, [authForm.meetingId]);
 
   const candidateNumbers = useMemo(() => {
     if (!participantInfo || !participantNumbers) {
@@ -80,13 +113,33 @@ const WindAndSparkVotePage = () => {
 
   const handleAuthInputChange = (field) => (event) => {
     setAuthError('');
+    setVoteError('');
     const value = event.target.value;
-    setAuthForm((prev) => ({ ...prev, [field]: value }));
+    setAuthForm((prev) => {
+      const next = { ...prev, [field]: value };
+      if (field === 'meetingId') {
+        next.participantNumber = '';
+        next.gender = '';
+      }
+      if (field === 'gender') {
+        next.participantNumber = '';
+      }
+      return next;
+    });
+
+    if (field === 'meetingId' || field === 'gender') {
+      setParticipantInfo(null);
+      setSelectedPartners([]);
+      setStage(Stage.AUTH);
+    }
   };
 
   const validateAuthForm = () => {
     if (!authForm.meetingId) {
       return '참가할 모임을 선택해주세요.';
+    }
+    if (!authForm.gender) {
+      return '성별을 선택해주세요.';
     }
     if (!authForm.participantNumber) {
       return '참가자 번호를 입력해주세요.';
@@ -110,9 +163,14 @@ const WindAndSparkVotePage = () => {
 
     const meetingId = Number(authForm.meetingId);
     const participantNumber = Number(authForm.participantNumber);
+    if (Number.isNaN(participantNumber) || participantNumber <= 0) {
+      setAuthError('참가자 번호를 입력해주세요.');
+      return;
+    }
     const payload = {
-      meetingId,
-      participantNumber,
+      meetingId: meetingId,
+      participantNumber: participantNumber,
+      gender: authForm.gender,
       name: authForm.name.trim(),
       accessCode: authForm.accessCode.trim(),
     };
@@ -122,17 +180,26 @@ const WindAndSparkVotePage = () => {
     setVoteError('');
 
     try {
-      await meetingPublicApi.authenticateParticipant(payload);
+      const authResult = await meetingPublicApi.authenticateParticipant(payload);
+      if (!authResult || authResult.message !== true) {
+        setAuthError('참가자 인증에 실패했습니다. 입력 정보를 다시 확인해주세요.');
+        return;
+      }
+
       const [info, numbers] = await Promise.all([
         meetingPublicApi.getParticipantInfo({
           meetingId,
           participantNumber,
           name: payload.name,
+          gender: payload.gender,
         }),
         meetingPublicApi.getParticipantNumbers(meetingId),
       ]);
 
-      setParticipantInfo(info);
+      setParticipantInfo({
+        ...info,
+        participantId: authResult.participantId ?? null,
+      });
       setParticipantNumbers(numbers);
       setSelectedPartners([]);
       setStage(Stage.VOTE);
@@ -230,6 +297,34 @@ const WindAndSparkVotePage = () => {
               </select>
             </label>
 
+            <div className="spark-field">
+              <span className="spark-field__label">성별</span>
+              <div className="mobile-radio-group">
+                <label className="mobile-radio">
+                  <input
+                    type="radio"
+                    name="auth-gender"
+                    value="MALE"
+                    checked={authForm.gender === 'MALE'}
+                    onChange={handleAuthInputChange('gender')}
+                    required
+                  />
+                  <span>남성</span>
+                </label>
+                <label className="mobile-radio">
+                  <input
+                    type="radio"
+                    name="auth-gender"
+                    value="FEMALE"
+                    checked={authForm.gender === 'FEMALE'}
+                    onChange={handleAuthInputChange('gender')}
+                    required
+                  />
+                  <span>여성</span>
+                </label>
+              </div>
+            </div>
+
             <Input
               type="number"
               inputMode="numeric"
@@ -240,6 +335,7 @@ const WindAndSparkVotePage = () => {
               min="1"
               required
             />
+            {participantNumbersError && <p className="spark-error-message">{participantNumbersError}</p>}
             <Input
               label="본명"
               placeholder="김와스"

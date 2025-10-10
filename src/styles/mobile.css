@@ -180,6 +180,25 @@
   font-weight: 600;
 }
 
+.mobile-radio-group {
+  display: flex;
+  gap: 12px;
+}
+
+.mobile-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: #334155;
+  font-weight: 600;
+}
+
+.mobile-radio input[type='radio'] {
+  width: 16px;
+  height: 16px;
+}
+
 .mobile-chip-row {
   display: flex;
   flex-wrap: wrap;
