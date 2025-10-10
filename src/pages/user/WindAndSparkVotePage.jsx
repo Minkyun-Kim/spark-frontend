@@ -5,7 +5,7 @@ const WindAndSparkVotePage = () => {
   return (
     <MainLayout>
       <section className="mobile-section">
-        <h1 className="mobile-title">Wind and Spark 투표</h1>
+        <h1 className="mobile-title">Wine and Spark 투표</h1>
         <p className="mobile-description">
           모임에서 인상 깊었던 참가자를 선택하면, 서로가 맞선택 했을 때 바로 매칭됩니다.
         </p>

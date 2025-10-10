@@ -197,6 +197,17 @@
   font-weight: 600;
 }
 
+.mobile-image-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.mobile-image-stack__image {
+  width: 100%;
+  display: block;
+}
+
 .mobile-pill {
   display: inline-flex;
   align-items: center;

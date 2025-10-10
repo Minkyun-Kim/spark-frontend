@@ -2,7 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 
 import HomePage from './pages/HomePage.jsx';
 import LoveAndSparkPage from './pages/LoveAndSparkPage.jsx';
-import WindAndSparkPage from './pages/WindAndSparkPage.jsx';
+import WineAndSparkPage from './pages/WineAndSparkPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import AdminLoginPage from './pages/admin/AdminLoginPage.jsx';
 import DashboardPage from './pages/admin/DashboardPage.jsx';
@@ -18,8 +18,8 @@ function App() {
       <Route path="/" element={<Navigate to="/home" replace />} />
       <Route path="/home" element={<HomePage />} />
       <Route path="/love-and-spark" element={<LoveAndSparkPage />} />
-      <Route path="/wind-and-spark" element={<WindAndSparkPage />} />
-      <Route path="/wind-and-spark/vote" element={<WindAndSparkVotePage />} />
+      <Route path="/wine-and-spark" element={<WineAndSparkPage />} />
+      <Route path="/wine-and-spark/vote" element={<WindAndSparkVotePage />} />
       <Route path="/profile/edit" element={<ProfileEditPage />} />
 
       <Route path="/admin/login" element={<AdminLoginPage />} />

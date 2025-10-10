@@ -5,7 +5,7 @@ const MainLayout = ({ children }) => {
   const navItems = [
     { to: '/home', label: 'Home' },
     { to: '/love-and-spark', label: 'Love & Spark' },
-    { to: '/wind-and-spark', label: 'Wind & Spark' },
+    { to: '/wine-and-spark', label: 'Wine & Spark' },
   ];
 
   return (
