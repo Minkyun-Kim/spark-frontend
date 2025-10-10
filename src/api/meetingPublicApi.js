@@ -67,8 +67,8 @@ export const meetingPublicApi = {
     return handleResponse(response);
   },
 
-  async submitVote(meetingId, payload) {
-    const response = await fetch(`${API_BASE_URL}/${meetingId}/vote`, {
+  async submitVote(payload) {
+    const response = await fetch(`${API_BASE_URL}/vote`, {
       method: 'POST',
       headers: defaultHeaders,
       body: JSON.stringify(payload),

@@ -198,7 +198,7 @@ const WindAndSparkVotePage = () => {
 
       setParticipantInfo({
         ...info,
-        participantId: authResult.participantId ?? null,
+        participantId: info?.participantId ?? authResult?.participantId ?? null,
       });
       setParticipantNumbers(numbers);
       setSelectedPartners([]);
@@ -241,13 +241,55 @@ const WindAndSparkVotePage = () => {
       return;
     }
 
+    if (!participantInfo.participantId) {
+      setVoteError('참가자 정보를 불러오지 못했습니다. 다시 인증해 주세요.');
+      return;
+    }
+
+    if (selectedPartners.length === 0) {
+      setVoteError('최소 1명 이상의 참가자를 선택해주세요.');
+      return;
+    }
+
+    const targetGender =
+      participantInfo.gender === 'MALE'
+        ? 'FEMALE'
+        : participantInfo.gender === 'FEMALE'
+          ? 'MALE'
+          : null;
+
+    const votedParticipants = selectedPartners.map((partnerNumber) => {
+      let gender = targetGender;
+
+      if (!gender && participantNumbers) {
+        if (participantNumbers.maleParticipantNumbers?.includes(partnerNumber)) {
+          gender = 'MALE';
+        } else if (participantNumbers.femaleParticipantNumbers?.includes(partnerNumber)) {
+          gender = 'FEMALE';
+        }
+      }
+
+      return {
+        gender,
+        participantNumber: partnerNumber,
+      };
+    });
+
+    if (votedParticipants.some((participant) => !participant.gender)) {
+      setVoteError('선택한 참가자의 정보를 확인할 수 없습니다. 다시 시도해주세요.');
+      return;
+    }
+
     setSubmittingVote(true);
     setVoteError('');
 
     try {
-      await meetingPublicApi.submitVote(participantInfo.meetingId, {
+      await meetingPublicApi.submitVote({
+        meetingId: participantInfo.meetingId,
+        participantId: participantInfo.participantId,
+        voterGender: participantInfo.gender,
         voterParticipantNumber: participantInfo.participantNumber,
-        votedParticipantNumbers: selectedPartners,
+        votedParticipants,
       });
 
       setStage(Stage.COMPLETE);
@@ -259,7 +301,11 @@ const WindAndSparkVotePage = () => {
   };
 
   const selectableCount = participantInfo?.selectablePartnerCount ?? 0;
-  const canSubmitVote = stage === Stage.VOTE && !submittingVote && (!selectableCount || selectedPartners.length <= selectableCount);
+  const canSubmitVote =
+    stage === Stage.VOTE &&
+    !submittingVote &&
+    selectedPartners.length > 0 &&
+    (!selectableCount || selectedPartners.length <= selectableCount);
 
   return (
     <MainLayout>
