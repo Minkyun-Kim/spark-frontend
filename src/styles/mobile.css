@@ -195,6 +195,20 @@
   color: #0369a1;
   font-size: 0.8rem;
   font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mobile-chip:focus-visible {
+  outline: 2px solid rgba(37, 99, 235, 0.45);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+}
+
+.mobile-chip--selected {
+  background: #2563eb;
+  color: #ffffff;
 }
 
 .mobile-service-grid {

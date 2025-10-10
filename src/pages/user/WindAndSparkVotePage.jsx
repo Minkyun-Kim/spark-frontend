@@ -1,7 +1,199 @@
+import { useEffect, useMemo, useState } from 'react';
 import MainLayout from '../../components/layout/MainLayout.jsx';
 import Button from '../../components/common/Button.jsx';
+import Input from '../../components/common/Input.jsx';
+import { meetingPublicApi } from '../../api/meetingPublicApi.js';
+
+const Stage = {
+  AUTH: 'AUTH',
+  VOTE: 'VOTE',
+  COMPLETE: 'COMPLETE',
+};
 
 const WindAndSparkVotePage = () => {
+  const [activeMeetings, setActiveMeetings] = useState([]);
+  const [meetingsLoading, setMeetingsLoading] = useState(true);
+  const [meetingsError, setMeetingsError] = useState('');
+
+  const [authForm, setAuthForm] = useState({
+    meetingId: '',
+    participantNumber: '',
+    name: '',
+    accessCode: '',
+  });
+  const [authenticating, setAuthenticating] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  const [participantInfo, setParticipantInfo] = useState(null);
+  const [participantNumbers, setParticipantNumbers] = useState(null);
+  const [stage, setStage] = useState(Stage.AUTH);
+
+  const [selectedPartners, setSelectedPartners] = useState([]);
+  const [voteError, setVoteError] = useState('');
+  const [submittingVote, setSubmittingVote] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setMeetingsLoading(true);
+    setMeetingsError('');
+
+    meetingPublicApi
+      .listActiveMeetings(controller.signal)
+      .then((meetings) => {
+        setActiveMeetings(meetings ?? []);
+        if (!authForm.meetingId && meetings?.length) {
+          setAuthForm((prev) => ({ ...prev, meetingId: String(meetings[0].meetingId) }));
+        }
+      })
+      .catch((error) => {
+        if (error.name !== 'AbortError') {
+          setMeetingsError(error.message ?? '진행 중인 모임을 불러오지 못했습니다.');
+        }
+      })
+      .finally(() => {
+        setMeetingsLoading(false);
+      });
+
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const candidateNumbers = useMemo(() => {
+    if (!participantInfo || !participantNumbers) {
+      return [];
+    }
+
+    let candidates = [];
+
+    if (participantInfo.gender === 'MALE') {
+      candidates = participantNumbers.femaleParticipantNumbers ?? [];
+    } else if (participantInfo.gender === 'FEMALE') {
+      candidates = participantNumbers.maleParticipantNumbers ?? [];
+    }
+
+    if (!Array.isArray(candidates)) {
+      return [];
+    }
+
+    return [...candidates].sort((a, b) => a - b);
+  }, [participantInfo, participantNumbers]);
+
+  const handleAuthInputChange = (field) => (event) => {
+    setAuthError('');
+    const value = event.target.value;
+    setAuthForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const validateAuthForm = () => {
+    if (!authForm.meetingId) {
+      return '참가할 모임을 선택해주세요.';
+    }
+    if (!authForm.participantNumber) {
+      return '참가자 번호를 입력해주세요.';
+    }
+    if (!authForm.name.trim()) {
+      return '이름을 입력해주세요.';
+    }
+    if (!authForm.accessCode.trim()) {
+      return '입장 코드를 입력해주세요.';
+    }
+    return '';
+  };
+
+  const handleAuthenticate = async (event) => {
+    event.preventDefault();
+    const validationError = validateAuthForm();
+    if (validationError) {
+      setAuthError(validationError);
+      return;
+    }
+
+    const meetingId = Number(authForm.meetingId);
+    const participantNumber = Number(authForm.participantNumber);
+    const payload = {
+      meetingId,
+      participantNumber,
+      name: authForm.name.trim(),
+      accessCode: authForm.accessCode.trim(),
+    };
+
+    setAuthenticating(true);
+    setAuthError('');
+    setVoteError('');
+
+    try {
+      await meetingPublicApi.authenticateParticipant(payload);
+      const [info, numbers] = await Promise.all([
+        meetingPublicApi.getParticipantInfo({
+          meetingId,
+          participantNumber,
+          name: payload.name,
+        }),
+        meetingPublicApi.getParticipantNumbers(meetingId),
+      ]);
+
+      setParticipantInfo(info);
+      setParticipantNumbers(numbers);
+      setSelectedPartners([]);
+      setStage(Stage.VOTE);
+    } catch (error) {
+      setAuthError(error.message ?? '참가자 인증에 실패했습니다. 다시 시도해주세요.');
+    } finally {
+      setAuthenticating(false);
+    }
+  };
+
+  const handleTogglePartner = (partnerNumber) => {
+    if (!participantInfo) {
+      return;
+    }
+
+    setSelectedPartners((prev) => {
+      if (prev.includes(partnerNumber)) {
+        setVoteError('');
+        return prev.filter((value) => value !== partnerNumber);
+      }
+
+      if (participantInfo.selectablePartnerCount && prev.length >= participantInfo.selectablePartnerCount) {
+        setVoteError(`최대 ${participantInfo.selectablePartnerCount}명까지 선택할 수 있어요.`);
+        return prev;
+      }
+
+      setVoteError('');
+      return [...prev, partnerNumber];
+    });
+  };
+
+  const handleSelectNone = () => {
+    setSelectedPartners([]);
+    setVoteError('');
+  };
+
+  const handleSubmitVote = async () => {
+    if (!participantInfo) {
+      return;
+    }
+
+    setSubmittingVote(true);
+    setVoteError('');
+
+    try {
+      await meetingPublicApi.submitVote(participantInfo.meetingId, {
+        voterParticipantNumber: participantInfo.participantNumber,
+        votedParticipantNumbers: selectedPartners,
+      });
+
+      setStage(Stage.COMPLETE);
+    } catch (error) {
+      setVoteError(error.message ?? '투표 제출에 실패했습니다. 다시 시도해주세요.');
+    } finally {
+      setSubmittingVote(false);
+    }
+  };
+
+  const selectableCount = participantInfo?.selectablePartnerCount ?? 0;
+  const canSubmitVote = stage === Stage.VOTE && !submittingVote && (!selectableCount || selectedPartners.length <= selectableCount);
+
   return (
     <MainLayout>
       <section className="mobile-section">
@@ -13,48 +205,136 @@ const WindAndSparkVotePage = () => {
         <div className="mobile-card mobile-card--info">
           <h2 className="mobile-card__title">투표 안내</h2>
           <p className="mobile-card__body">
-            최대 2명까지 선택할 수 있으며, 투표는 행사 종료 후 24시간 이내에 수정할 수 있어요.
+            참가자 인증 후, 선택 가능한 이성의 번호가 나타납니다. 선택 인원은 모임에서 안내된 범위 내에서만
+            제출할 수 있어요.
           </p>
         </div>
 
-        <ul className="mobile-list mobile-list--selectable">
-          <li className="mobile-list__item">
-            <div className="mobile-list__avatar">SJ</div>
-            <div className="mobile-list__content">
-              <strong>서지윤</strong>
-              <p>공통 관심사: 러닝, 와인</p>
-            </div>
-            <Button type="button" variant="secondary" className="mobile-list__action">
-              선택
-            </Button>
-          </li>
-          <li className="mobile-list__item">
-            <div className="mobile-list__avatar">MH</div>
-            <div className="mobile-list__content">
-              <strong>문해준</strong>
-              <p>공통 관심사: 보드게임, 여행</p>
-            </div>
-            <Button type="button" variant="secondary" className="mobile-list__action">
-              선택
-            </Button>
-          </li>
-          <li className="mobile-list__item">
-            <div className="mobile-list__avatar">YR</div>
-            <div className="mobile-list__content">
-              <strong>양라온</strong>
-              <p>공통 관심사: 플라워 클래스, 자전거</p>
-            </div>
-            <Button type="button" variant="secondary" className="mobile-list__action">
-              선택
-            </Button>
-          </li>
-        </ul>
+        <div className="mobile-card">
+          <h2 className="mobile-card__title">참가자 인증</h2>
+          <form className="mobile-form" onSubmit={handleAuthenticate}>
+            <label className="spark-field">
+              <span className="spark-field__label">참여 모임</span>
+              <select
+                className="spark-input"
+                value={authForm.meetingId}
+                onChange={handleAuthInputChange('meetingId')}
+                disabled={meetingsLoading || activeMeetings.length === 0}
+              >
+                <option value="">모임을 선택하세요</option>
+                {activeMeetings.map((meeting) => (
+                  <option key={meeting.meetingId} value={meeting.meetingId}>
+                    {meeting.name}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-        <div className="mobile-form__actions">
-          <Button type="button" className="mobile-form__submit">
-            투표 제출
-          </Button>
+            <Input
+              type="number"
+              inputMode="numeric"
+              label="참가자 번호"
+              placeholder="배정받은 번호를 입력해 주세요."
+              value={authForm.participantNumber}
+              onChange={handleAuthInputChange('participantNumber')}
+              min="1"
+              required
+            />
+            <Input
+              label="본명"
+              placeholder="김와스"
+              value={authForm.name}
+              onChange={handleAuthInputChange('name')}
+              required
+            />
+            <Input
+              label="입장 코드"
+              placeholder="모임 진행팀이 안내한 코드를 입력하세요."
+              value={authForm.accessCode}
+              onChange={handleAuthInputChange('accessCode')}
+              required
+            />
+
+            {(authError || meetingsError) && (
+              <p className="spark-error-message">{authError || meetingsError}</p>
+            )}
+
+            <div className="mobile-form__actions">
+              <Button type="submit" className="mobile-form__submit" disabled={authenticating}>
+                {authenticating ? '인증 중...' : '입장'}
+              </Button>
+            </div>
+          </form>
         </div>
+
+        {stage === Stage.VOTE && participantInfo && (
+          <div className="mobile-card">
+            <h2 className="mobile-card__title">이성 선택</h2>
+            <p className="mobile-card__body">
+              {participantInfo.nickname ? `${participantInfo.nickname}님은 ` : ''}
+              {selectableCount > 0
+                ? `최대 ${selectableCount}명까지 선택할 수 있어요.`
+                : '선택 가능한 인원에 제한이 없어요.'}
+            </p>
+
+            <div className="mobile-chip-row">
+              <button
+                type="button"
+                className={`mobile-chip${selectedPartners.length === 0 ? ' mobile-chip--selected' : ''}`}
+                onClick={handleSelectNone}
+              >
+                선택 없음
+              </button>
+              {candidateNumbers.map((partnerNumber) => {
+                const isSelected = selectedPartners.includes(partnerNumber);
+                return (
+                  <button
+                    key={partnerNumber}
+                    type="button"
+                    className={`mobile-chip${isSelected ? ' mobile-chip--selected' : ''}`}
+                    onClick={() => handleTogglePartner(partnerNumber)}
+                  >
+                    {partnerNumber}번
+                  </button>
+                );
+              })}
+            </div>
+
+            {voteError && <p className="spark-error-message">{voteError}</p>}
+            <p className="mobile-card__meta">
+              현재 선택: {selectedPartners.length}명
+              {selectableCount > 0 ? ` / ${selectableCount}명` : ' (제한 없음)'}
+            </p>
+
+            <div className="mobile-form__actions">
+              <Button
+                type="button"
+                className="mobile-form__submit"
+                onClick={handleSubmitVote}
+                disabled={!canSubmitVote}
+              >
+                {submittingVote ? '제출 중...' : '최종 제출'}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {stage === Stage.COMPLETE && (
+          <>
+            <div className="mobile-card mobile-card--info">
+              <h2 className="mobile-card__title">투표가 제출되었어요!</h2>
+              <p className="mobile-card__body">
+                소중한 선택에 감사드립니다. 결과는 매칭이 완료되는 대로 개별 안내드릴게요.
+              </p>
+            </div>
+            <div className="mobile-card">
+              <h3 className="mobile-card__title">Love and Spark 안내</h3>
+              <p className="mobile-card__body">
+                더 많은 만남이 궁금하다면 Love and Spark를 확인해 보세요. 새로운 연애의 시작을 도와드릴게요.
+              </p>
+            </div>
+          </>
+        )}
       </section>
     </MainLayout>
   );

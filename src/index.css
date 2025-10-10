@@ -141,3 +141,10 @@ a:hover {
 .spark-textarea::placeholder {
   color: #94a3b8;
 }
+
+.spark-error-message {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: #dc2626;
+  font-weight: 600;
+}
