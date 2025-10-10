@@ -21,6 +21,14 @@ const HomePage = () => {
           </Link>
         </div>
       </section>
+      <section>
+        <Link
+            to="/wine-and-spark/vote"
+            className="spark-button spark-button--ghost mobile-cta__button"
+        >
+          참가자 페이지 입장
+        </Link>
+      </section>
 
       {/*<section className="mobile-section">*/}
       {/*  <h2 className="mobile-section__title">Spark 서비스 하이라이트</h2>*/}
