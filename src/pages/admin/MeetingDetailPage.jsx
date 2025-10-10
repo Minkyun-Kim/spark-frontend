@@ -93,6 +93,39 @@ const MeetingDetailPage = () => {
     }, {});
   }, [meeting]);
 
+  const sortedParticipants = useMemo(() => {
+    if (!meeting?.participants) return [];
+    const genderPriority = {
+      MALE: 0,
+      FEMALE: 1,
+      OTHER: 2,
+      UNKNOWN: 3,
+    };
+    return meeting.participants
+      .slice()
+      .sort((participantA, participantB) => {
+        const numberA =
+          participantA.participantNumber == null
+            ? Number.MAX_SAFE_INTEGER
+            : Number(participantA.participantNumber);
+        const numberB =
+          participantB.participantNumber == null
+            ? Number.MAX_SAFE_INTEGER
+            : Number(participantB.participantNumber);
+        if (numberA !== numberB) {
+          return numberA - numberB;
+        }
+        const normalizedGenderA = (participantA.gender ?? 'UNKNOWN').toUpperCase();
+        const normalizedGenderB = (participantB.gender ?? 'UNKNOWN').toUpperCase();
+        const genderRankA = genderPriority[normalizedGenderA] ?? genderPriority.UNKNOWN;
+        const genderRankB = genderPriority[normalizedGenderB] ?? genderPriority.UNKNOWN;
+        if (genderRankA !== genderRankB) {
+          return genderRankA - genderRankB;
+        }
+        return (participantA.name ?? '').localeCompare(participantB.name ?? '');
+      });
+  }, [meeting]);
+
   const openParticipantModal = (participant = null) => {
     if (participant) {
       setParticipantForm({
@@ -287,10 +320,10 @@ const MeetingDetailPage = () => {
         <section className="admin-card">
           <div className="admin-card__header">
             <h2>참가자 관리</h2>
-            <span className="admin-card__meta">{meeting.participants.length}명 참가</span>
+            <span className="admin-card__meta">{sortedParticipants.length}명 참가</span>
           </div>
 
-          {meeting.participants.length === 0 ? (
+          {sortedParticipants.length === 0 ? (
             <div className="admin-card__empty">
               등록된 참가자가 없습니다.{' '}
               <button type="button" onClick={() => openParticipantModal(null)}>
@@ -299,7 +332,7 @@ const MeetingDetailPage = () => {
             </div>
           ) : (
             <div className="admin-table__wrapper">
-              <table className="admin-table">
+              <table className="admin-table meeting-participants-table">
                 <thead>
                   <tr>
                     <th>#</th>
@@ -311,12 +344,16 @@ const MeetingDetailPage = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {meeting.participants
-                    .slice()
-                    .sort((a, b) => a.participantNumber - b.participantNumber)
-                    .map((participant) => (
-                      <tr key={participant.participantId}>
-                        <td>{participant.participantNumber}</td>
+                  {sortedParticipants.map((participant) => {
+                    const normalizedGender = (participant.gender ?? 'UNKNOWN').toString().toUpperCase();
+                    const genderKey = ['MALE', 'FEMALE', 'OTHER', 'UNKNOWN'].includes(normalizedGender)
+                      ? normalizedGender
+                      : 'UNKNOWN';
+                    const genderClass = `meeting-participants__row--${genderKey.toLowerCase()}`;
+                    const rowClassName = ['meeting-participants__row', genderClass].filter(Boolean).join(' ');
+                    return (
+                      <tr key={participant.participantId} className={rowClassName}>
+                        <td>{participant.participantNumber ?? '-'}</td>
                         <td>{participant.nickname || '-'}</td>
                         <td>{participant.name}</td>
                         <td>{GENDER_LABEL[participant.gender] ?? participant.gender}</td>
@@ -338,7 +375,8 @@ const MeetingDetailPage = () => {
                           </Button>
                         </td>
                       </tr>
-                    ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
