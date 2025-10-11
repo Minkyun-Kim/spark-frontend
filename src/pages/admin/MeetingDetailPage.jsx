@@ -19,6 +19,12 @@ const GENDER_LABEL = {
   UNKNOWN: '미입력',
 };
 
+const buildMatchKey = (participantIdA, participantIdB) => {
+  if (participantIdA == null || participantIdB == null) return null;
+  const [first, second] = [Number(participantIdA), Number(participantIdB)].sort((a, b) => a - b);
+  return `${first}-${second}`;
+};
+
 const formatDateTime = (value) => {
   if (!value) return '-';
   const date = new Date(value);
@@ -125,6 +131,84 @@ const MeetingDetailPage = () => {
         return (participantA.name ?? '').localeCompare(participantB.name ?? '');
       });
   }, [meeting]);
+
+  const votesByVoterId = useMemo(() => {
+    if (!meeting?.votes) return {};
+    return meeting.votes.reduce((acc, vote) => {
+      if (!acc[vote.voterId]) {
+        acc[vote.voterId] = [];
+      }
+      acc[vote.voterId].push(vote.votedId);
+      return acc;
+    }, {});
+  }, [meeting]);
+
+  const matchKeySet = useMemo(() => {
+    if (!meeting?.matches) return new Set();
+    return meeting.matches.reduce((acc, match) => {
+      const key = buildMatchKey(match.participant1Id, match.participant2Id);
+      if (key) {
+        acc.add(key);
+      }
+      return acc;
+    }, new Set());
+  }, [meeting]);
+
+  const mutualMatches = useMemo(() => {
+    if (!meeting?.matches?.length) return [];
+    return meeting.matches
+      .map((match) => {
+        const participantA = participantsById[match.participant1Id];
+        const participantB = participantsById[match.participant2Id];
+        if (!participantA || !participantB) {
+          return null;
+        }
+
+        const formatMatchParticipant = (label, participant) => {
+          const numberText =
+            participant.participantNumber != null ? `${participant.participantNumber}호` : '번호 미지정';
+          const nameText = participant.name ?? participant.nickname ?? '-';
+          return `${label} ${numberText} ${nameText}`;
+        };
+
+        const getGenderKey = (participant) => (participant?.gender ?? 'UNKNOWN').toString().toUpperCase();
+        const isMale = (participant) => getGenderKey(participant) === 'MALE';
+        const isFemale = (participant) => getGenderKey(participant) === 'FEMALE';
+
+        const maleParticipant = isMale(participantA) ? participantA : isMale(participantB) ? participantB : null;
+        const femaleParticipant = isFemale(participantA) ? participantA : isFemale(participantB) ? participantB : null;
+
+        const orderedParticipants = [];
+        if (maleParticipant) {
+          orderedParticipants.push({ participant: maleParticipant, label: '남자' });
+        }
+        if (femaleParticipant) {
+          orderedParticipants.push({ participant: femaleParticipant, label: '여자' });
+        }
+
+        const includedIds = new Set(orderedParticipants.map((entry) => entry.participant.participantId));
+        [participantA, participantB].forEach((participant) => {
+          if (!includedIds.has(participant.participantId)) {
+            const genderKey = getGenderKey(participant);
+            orderedParticipants.push({
+              participant,
+              label: GENDER_LABEL[genderKey] ?? '참가자',
+            });
+          }
+        });
+
+        const key = buildMatchKey(match.participant1Id, match.participant2Id);
+        if (!key) {
+          return null;
+        }
+
+        return {
+          key,
+          text: orderedParticipants.map(({ participant, label }) => formatMatchParticipant(label, participant)).join(', '),
+        };
+      })
+      .filter(Boolean);
+  }, [meeting, participantsById]);
 
   const openParticipantModal = (participant = null) => {
     if (participant) {
@@ -317,6 +401,22 @@ const MeetingDetailPage = () => {
           </div>
         </section>
 
+        {mutualMatches.length > 0 && (
+          <section className="admin-card">
+            <div className="admin-card__header">
+              <h2>상호 매칭 커플</h2>
+              <span className="admin-card__meta">{mutualMatches.length}쌍</span>
+            </div>
+            <ul className="admin-match-summary">
+              {mutualMatches.map((match) => (
+                <li key={match.key} className="admin-match-summary__item">
+                  {match.text}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className="admin-card">
           <div className="admin-card__header">
             <h2>참가자 관리</h2>
@@ -340,6 +440,7 @@ const MeetingDetailPage = () => {
                     <th>이름</th>
                     <th>성별</th>
                     <th>선택 가능 인원</th>
+                    <th>선택한 이성</th>
                     <th>액션</th>
                   </tr>
                 </thead>
@@ -351,6 +452,7 @@ const MeetingDetailPage = () => {
                       : 'UNKNOWN';
                     const genderClass = `meeting-participants__row--${genderKey.toLowerCase()}`;
                     const rowClassName = ['meeting-participants__row', genderClass].filter(Boolean).join(' ');
+                    const selectedPartners = votesByVoterId[participant.participantId] ?? [];
                     return (
                       <tr key={participant.participantId} className={rowClassName}>
                         <td>{participant.participantNumber ?? '-'}</td>
@@ -358,6 +460,38 @@ const MeetingDetailPage = () => {
                         <td>{participant.name}</td>
                         <td>{GENDER_LABEL[participant.gender] ?? participant.gender}</td>
                         <td>{participant.selectablePartnerCount}</td>
+                        <td>
+                          {selectedPartners.length === 0 ? (
+                            '-'
+                          ) : (
+                            <div className="meeting-participants__selection-list">
+                              {selectedPartners.map((selectedId, index) => {
+                                const selectedParticipant = participantsById[selectedId];
+                                const matchKey = buildMatchKey(participant.participantId, selectedId);
+                                const selectionKey =
+                                  matchKey ?? `${participant.participantId}-${selectedId}-${index}`;
+                                const isMatchedSelection = Boolean(
+                                  selectedParticipant && matchKey && matchKeySet.has(matchKey),
+                                );
+                                const selectionClassName = [
+                                  'meeting-participants__selection',
+                                  isMatchedSelection && 'meeting-participants__selection--matched',
+                                ]
+                                  .filter(Boolean)
+                                  .join(' ');
+                                const selectedNumber =
+                                  selectedParticipant?.participantNumber != null
+                                    ? selectedParticipant.participantNumber
+                                    : '-';
+                                return (
+                                  <span key={selectionKey} className={selectionClassName}>
+                                    {selectedNumber}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </td>
                         <td className="admin-table__actions">
                           <Button
                             variant="secondary"

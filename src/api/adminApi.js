@@ -1,4 +1,5 @@
-const API_BASE_URL = 'http://localhost:8080/api/admin';
+const API_BASE_URL = `/api`;
+// const API_BASE_URL = 'http://localhost:8080/api';
 
 const defaultHeaders = {
   'Content-Type': 'application/json',

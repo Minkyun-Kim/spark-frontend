@@ -1,4 +1,5 @@
-const API_BASE_URL = 'http://localhost:8080/api/meetings';
+const API_BASE_URL = `/api/meetings`;
+// const API_BASE_URL = 'http://localhost:8080/api/meetings';
 
 const defaultHeaders = {
   'Content-Type': 'application/json',
