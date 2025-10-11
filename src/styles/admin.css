@@ -260,6 +260,21 @@
   color: #ffffff;
 }
 
+.meeting-participants__selection--not-submitted {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.meeting-participants__selection--abstained {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.meeting-participants__selection--no-selection {
+  color: #475569;
+  background-color: #e2e8f0;
+}
+
 .admin-radio-group {
   display: flex;
   flex-wrap: wrap;

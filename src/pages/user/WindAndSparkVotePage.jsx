@@ -248,11 +248,6 @@ const WindAndSparkVotePage = () => {
       return;
     }
 
-    if (selectedPartners.length === 0) {
-      setVoteError('최소 1명 이상의 참가자를 선택해주세요.');
-      return;
-    }
-
     const targetGender =
       participantInfo.gender === 'MALE'
         ? 'FEMALE'
@@ -286,12 +281,14 @@ const WindAndSparkVotePage = () => {
     setVoteError('');
 
     try {
+      const abstain = selectedPartners.length === 0;
       await meetingPublicApi.submitVote({
         meetingId: participantInfo.meetingId,
         participantId: participantInfo.participantId,
         voterGender: participantInfo.gender,
         voterParticipantNumber: participantInfo.participantNumber,
         votedParticipants,
+        abstain,
       });
 
       setStage(Stage.COMPLETE);
@@ -306,7 +303,6 @@ const WindAndSparkVotePage = () => {
   const canSubmitVote =
     stage === Stage.VOTE &&
     !submittingVote &&
-    selectedPartners.length > 0 &&
     (!selectableCount || selectedPartners.length <= selectableCount);
 
   return (
