@@ -619,20 +619,33 @@ const MeetingDetailPage = () => {
             required
           />
 
-          <label className="spark-field">
+          <div className="spark-field">
             <span className="spark-field__label">성별</span>
-            <select
-              name="gender"
-              value={participantForm.gender}
-              onChange={handleParticipantChange}
-              className="spark-input"
-            >
-              <option value="FEMALE">여성</option>
-              <option value="MALE">남성</option>
-              <option value="OTHER">기타</option>
-              <option value="UNKNOWN">미입력</option>
-            </select>
-          </label>
+            <div className="admin-radio-group">
+              <label className="admin-radio">
+                <input
+                  type="radio"
+                  name="gender"
+                  value="MALE"
+                  checked={participantForm.gender === 'MALE'}
+                  onChange={handleParticipantChange}
+                  required
+                />
+                <span>남성</span>
+              </label>
+              <label className="admin-radio">
+                <input
+                    type="radio"
+                    name="gender"
+                    value="FEMALE"
+                    checked={participantForm.gender === 'FEMALE'}
+                    onChange={handleParticipantChange}
+                    required
+                />
+                <span>여성</span>
+              </label>
+            </div>
+          </div>
 
           <Input
             name="selectablePartnerCount"
