@@ -216,9 +216,13 @@ const MeetingDetailPage = () => {
           return null;
         }
 
+        const lines = orderedParticipants.map(({ participant, label }) =>
+          formatMatchParticipant(label, participant),
+        );
         return {
           key,
-          text: orderedParticipants.map(({ participant, label }) => formatMatchParticipant(label, participant)).join(', '),
+          text: lines.join(', '),
+          lines,
         };
       })
       .filter(Boolean);
@@ -424,7 +428,19 @@ const MeetingDetailPage = () => {
             <ul className="admin-match-summary">
               {mutualMatches.map((match) => (
                 <li key={match.key} className="admin-match-summary__item">
-                  {match.text}
+                  <span className="admin-match-summary__icon" aria-hidden="true">
+                    ✨
+                  </span>
+                  <div className="admin-match-summary__text">
+                    <span className="admin-match-summary__label">매칭 성공</span>
+                    <div className="admin-match-summary__lines">
+                      {match.lines.map((line, index) => (
+                        <span key={`${match.key}-${index}`} className="admin-match-summary__line">
+                          {line}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
                 </li>
               ))}
             </ul>
