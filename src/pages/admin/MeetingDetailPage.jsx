@@ -515,7 +515,7 @@ const MeetingDetailPage = () => {
                       selectionCellContent = (
                         <div className="meeting-participants__selection-list">
                           <span className="meeting-participants__selection meeting-participants__selection--not-submitted">
-                            {`${VOTE_STATUS_LABEL.NOT_SUBMITTED}`}
+                            {`${numberLabel} ${VOTE_STATUS_LABEL.NOT_SUBMITTED}`}
                           </span>
                         </div>
                       );
@@ -527,7 +527,7 @@ const MeetingDetailPage = () => {
                       selectionCellContent = (
                         <div className="meeting-participants__selection-list">
                           <span className="meeting-participants__selection meeting-participants__selection--abstained">
-                            {`${VOTE_STATUS_LABEL.ABSTAINED}`}
+                            {`${numberLabel} ${VOTE_STATUS_LABEL.ABSTAINED}`}
                           </span>
                         </div>
                       );

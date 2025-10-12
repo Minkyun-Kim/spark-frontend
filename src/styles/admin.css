@@ -207,29 +207,38 @@
 }
 
 .meeting-participants__row--male {
-  background-color: #bfdbfe;
+  background-color: #e0f2fe;
+  background-image: linear-gradient(90deg, rgba(14, 165, 233, 0.12), rgba(59, 130, 246, 0.14));
 }
 
 .meeting-participants__row--female {
-  background-color: #fbcfe8;
+  background-color: #fce7f3;
+  background-image: linear-gradient(90deg, rgba(236, 72, 153, 0.12), rgba(217, 70, 239, 0.14));
 }
 
 .meeting-participants__row--other,
 .meeting-participants__row--unknown {
-  background-color: #e2e8f0;
+  background-color: #ede9fe;
+  background-image: linear-gradient(90deg, rgba(139, 92, 246, 0.1), rgba(79, 70, 229, 0.12));
 }
 
 .meeting-participants__row--male:hover {
-  background-color: #93c5fd;
+  background-color: #bae6fd;
+  background-image: linear-gradient(90deg, rgba(14, 165, 233, 0.16), rgba(59, 130, 246, 0.2));
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.25);
 }
 
 .meeting-participants__row--female:hover {
   background-color: #f9a8d4;
+  background-image: linear-gradient(90deg, rgba(236, 72, 153, 0.16), rgba(217, 70, 239, 0.22));
+  box-shadow: inset 0 0 0 1px rgba(190, 24, 93, 0.22);
 }
 
 .meeting-participants__row--other:hover,
 .meeting-participants__row--unknown:hover {
-  background-color: #cbd5f5;
+  background-color: #ddd6fe;
+  background-image: linear-gradient(90deg, rgba(139, 92, 246, 0.16), rgba(79, 70, 229, 0.2));
+  box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.22);
 }
 
 .meeting-participants__row td {
