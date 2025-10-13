@@ -232,13 +232,22 @@ const MeetingDetailPage = () => {
         const lines = orderedParticipants.map(({ participant, label }) =>
           formatMatchParticipant(label, participant),
         );
+        const maleNumberRaw = maleParticipant?.participantNumber;
+        let maleNumber = Number.MAX_SAFE_INTEGER;
+        if (maleNumberRaw != null && maleNumberRaw !== '') {
+          const parsedMaleNumber = Number(maleNumberRaw);
+          maleNumber = Number.isNaN(parsedMaleNumber) ? Number.MAX_SAFE_INTEGER : parsedMaleNumber;
+        }
         return {
           key,
           text: lines.join(', '),
           lines,
+          maleNumber,
         };
       })
-      .filter(Boolean);
+      .filter(Boolean)
+      .sort((matchA, matchB) => matchA.maleNumber - matchB.maleNumber)
+      .map(({ maleNumber, ...rest }) => rest);
   }, [meeting, participantsById]);
 
   const openParticipantModal = (participant = null) => {
