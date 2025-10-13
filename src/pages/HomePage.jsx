@@ -45,12 +45,14 @@ const HomePage = () => {
         </div>
       </section>
       <section>
-        <Link
+        <div className="mobile-cta">
+          <Link
             to="/wine-and-spark/vote"
-            className="spark-button spark-button--ghost mobile-cta__button"
-        >
-          참가자 페이지 입장
-        </Link>
+            className="spark-button mobile-cta__button mobile-cta__button--primary"
+          >
+            참가자 페이지 입장
+          </Link>
+        </div>
       </section>
 
       {/*<section className="mobile-section">*/}
