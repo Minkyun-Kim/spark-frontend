@@ -33,6 +33,7 @@ const WindAndSparkVotePage = () => {
   const [stage, setStage] = useState(Stage.AUTH);
 
   const [selectedPartners, setSelectedPartners] = useState([]);
+  const [hasSelectedNone, setHasSelectedNone] = useState(false);
   const [voteError, setVoteError] = useState('');
   const [submittingVote, setSubmittingVote] = useState(false);
 
@@ -132,6 +133,7 @@ const WindAndSparkVotePage = () => {
     if (field === 'meetingId' || field === 'gender') {
       setParticipantInfo(null);
       setSelectedPartners([]);
+      setHasSelectedNone(false);
       setStage(Stage.AUTH);
     }
   };
@@ -204,6 +206,7 @@ const WindAndSparkVotePage = () => {
       });
       setParticipantNumbers(numbers);
       setSelectedPartners([]);
+      setHasSelectedNone(false);
       setStage(Stage.VOTE);
     } catch (error) {
       setAuthError(error.message ?? '참가자 인증에 실패했습니다. 다시 시도해주세요.');
@@ -217,6 +220,7 @@ const WindAndSparkVotePage = () => {
       return;
     }
 
+    setHasSelectedNone(false);
     setSelectedPartners((prev) => {
       if (prev.includes(partnerNumber)) {
         setVoteError('');
@@ -236,6 +240,7 @@ const WindAndSparkVotePage = () => {
   const handleSelectNone = () => {
     setSelectedPartners([]);
     setVoteError('');
+    setHasSelectedNone(true);
   };
 
   const handleSubmitVote = async () => {
@@ -429,7 +434,7 @@ const WindAndSparkVotePage = () => {
               <div className="mobile-chip-row">
                 <button
                   type="button"
-                  className={`mobile-chip${selectedPartners.length === 0 ? ' mobile-chip--selected' : ''}`}
+                  className={`mobile-chip${hasSelectedNone ? ' mobile-chip--selected' : ''}`}
                   onClick={handleSelectNone}
                 >
                   선택 없음
