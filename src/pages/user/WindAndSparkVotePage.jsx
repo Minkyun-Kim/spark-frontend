@@ -318,13 +318,15 @@ const WindAndSparkVotePage = () => {
           모임에서 인상 깊었던 참가자를 선택하면, 서로가 맞선택 했을 때 바로 매칭됩니다.
         </p>
 
-        <div className="mobile-card mobile-card--info">
-          <h2 className="mobile-card__title">투표 안내</h2>
-          <p className="mobile-card__body">
-            참가자 인증 후, 선택 가능한 이성의 번호가 나타납니다. 선택 인원은 모임에서 안내된 범위 내에서만
-            제출할 수 있어요.
-          </p>
-        </div>
+        {stage === Stage.AUTH && (
+          <div className="mobile-card mobile-card--info">
+            <h2 className="mobile-card__title">참가자 인증 안내</h2>
+            <p className="mobile-card__body">
+              투표를 시작하려면 아래에서 모임과 참가자 정보를 정확히 입력한 뒤 인증을 완료해 주세요. 진행팀이
+              안내한 참가자 번호와 입장 코드를 그대로 입력해야 다음 단계로 이동할 수 있습니다.
+            </p>
+          </div>
+        )}
 
         {stage === Stage.AUTH && (
           <div className="mobile-card">
