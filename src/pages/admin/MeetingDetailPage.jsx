@@ -45,10 +45,11 @@ const formatDateTime = (value) => {
 
 const buildInitialParticipantForm = () => ({
   participantId: null,
-  nickname: '',
   name: '',
+  phoneNumber: '',
   gender: 'FEMALE',
   participantNumber: '',
+  serviceFee: '',
   selectablePartnerCount: '2',
 });
 
@@ -193,7 +194,7 @@ const MeetingDetailPage = () => {
         const formatMatchParticipant = (label, participant) => {
           const numberText =
             participant.participantNumber != null ? `${participant.participantNumber}호` : '번호 미지정';
-          const nameText = participant.name ?? participant.nickname ?? '-';
+          const nameText = participant.name ?? '-';
           return `${label} ${numberText} ${nameText}`;
         };
 
@@ -244,10 +245,14 @@ const MeetingDetailPage = () => {
     if (participant) {
       setParticipantForm({
         participantId: participant.participantId,
-        nickname: participant.nickname ?? '',
         name: participant.name ?? '',
+        phoneNumber: participant.phoneNumber ?? '',
         gender: participant.gender ?? 'UNKNOWN',
         participantNumber: String(participant.participantNumber ?? ''),
+        serviceFee:
+          participant.serviceFee == null || Number.isNaN(Number(participant.serviceFee))
+            ? ''
+            : String(participant.serviceFee),
         selectablePartnerCount: String(participant.selectablePartnerCount ?? '2'),
       });
     } else {
@@ -271,20 +276,52 @@ const MeetingDetailPage = () => {
     event.preventDefault();
     if (!meeting) return;
 
-    if (!participantForm.name || !participantForm.participantNumber) {
+    const trimmedName = participantForm.name.trim();
+    const trimmedPhoneNumber = participantForm.phoneNumber.trim();
+    const participantNumberRaw = String(participantForm.participantNumber ?? '').trim();
+    const serviceFeeRaw = String(participantForm.serviceFee ?? '').trim();
+    const selectablePartnerCountRaw = String(participantForm.selectablePartnerCount ?? '').trim();
+
+    if (!trimmedName || !participantNumberRaw || !trimmedPhoneNumber) {
       setParticipantError('참가자 정보를 모두 입력해주세요.');
+      return;
+    }
+
+    if (serviceFeeRaw === '') {
+      setParticipantError('서비스 요금을 입력해주세요.');
       return;
     }
 
     setParticipantSubmitting(true);
     setParticipantError('');
 
+    const parsedParticipantNumber = Number(participantNumberRaw);
+    const parsedSelectablePartnerCount = Number(selectablePartnerCountRaw === '' ? '2' : selectablePartnerCountRaw);
+    const parsedServiceFee = Number(serviceFeeRaw);
+
+    if (
+      Number.isNaN(parsedParticipantNumber) ||
+      !Number.isInteger(parsedParticipantNumber) ||
+      parsedParticipantNumber <= 0 ||
+      Number.isNaN(parsedServiceFee) ||
+      !Number.isInteger(parsedServiceFee) ||
+      parsedServiceFee < 0 ||
+      Number.isNaN(parsedSelectablePartnerCount) ||
+      !Number.isInteger(parsedSelectablePartnerCount) ||
+      parsedSelectablePartnerCount <= 0
+    ) {
+      setParticipantError('참가자 번호, 선택 가능 인원, 서비스 요금을 올바르게 입력해주세요.');
+      setParticipantSubmitting(false);
+      return;
+    }
+
     const payload = {
-      nickname: participantForm.nickname.trim(),
-      name: participantForm.name.trim(),
-      participantNumber: Number(participantForm.participantNumber),
+      name: trimmedName,
+      phoneNumber: trimmedPhoneNumber,
+      participantNumber: parsedParticipantNumber,
+      serviceFee: parsedServiceFee,
       gender: participantForm.gender,
-      selectablePartnerCount: Number(participantForm.selectablePartnerCount),
+      selectablePartnerCount: parsedSelectablePartnerCount,
     };
 
     try {
@@ -308,9 +345,7 @@ const MeetingDetailPage = () => {
   const handleRemoveParticipant = async (participantId) => {
     if (!meeting) return;
     const target = participantsById[participantId];
-    const confirmed = window.confirm(
-      `'${target?.nickname || target?.name || '참가자'}' 정보를 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.`,
-    );
+    const confirmed = window.confirm(`'${target?.name || '참가자'}' 정보를 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.`);
     if (!confirmed) {
       return;
     }
@@ -478,8 +513,9 @@ const MeetingDetailPage = () => {
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>별명</th>
                     <th>이름</th>
+                    <th>전화번호</th>
+                    <th>서비스 요금</th>
                     <th>성별</th>
                     <th>선택 가능 인원</th>
                     <th>내가 선택한 이성</th>
@@ -549,7 +585,7 @@ const MeetingDetailPage = () => {
                       selectionCellContent = (
                         <div className="meeting-participants__selection-list">
                           <span className="meeting-participants__selection meeting-participants__selection--not-submitted">
-                            {`${numberLabel} ${VOTE_STATUS_LABEL.NOT_SUBMITTED}`}
+                            {`${VOTE_STATUS_LABEL.NOT_SUBMITTED}`}
                           </span>
                         </div>
                       );
@@ -561,7 +597,7 @@ const MeetingDetailPage = () => {
                       selectionCellContent = (
                         <div className="meeting-participants__selection-list">
                           <span className="meeting-participants__selection meeting-participants__selection--abstained">
-                            {`${numberLabel} ${VOTE_STATUS_LABEL.ABSTAINED}`}
+                            {`${VOTE_STATUS_LABEL.ABSTAINED}`}
                           </span>
                         </div>
                       );
@@ -627,8 +663,9 @@ const MeetingDetailPage = () => {
                     return (
                       <tr key={participant.participantId} className={rowClassName}>
                         <td>{participant.participantNumber ?? '-'}</td>
-                        <td>{participant.nickname || '-'}</td>
                         <td>{participant.name}</td>
+                        <td>{participant.phoneNumber || '-'}</td>
+                        <td>{participant.serviceFee ?? '-'}</td>
                         <td>{GENDER_LABEL[genderKey] ?? genderKey}</td>
                         <td>{participant.selectablePartnerCount}</td>
                         <td>{selectionCellContent}</td>
@@ -682,8 +719,8 @@ const MeetingDetailPage = () => {
                     <tbody>
                       {meeting.votes.map((vote, index) => (
                         <tr key={`${vote.voterId}-${vote.votedId}-${index}`}>
-                          <td>{participantsById[vote.voterId]?.nickname ?? vote.voterId}</td>
-                          <td>{participantsById[vote.votedId]?.nickname ?? vote.votedId}</td>
+                          <td>{participantsById[vote.voterId]?.name ?? vote.voterId}</td>
+                          <td>{participantsById[vote.votedId]?.name ?? vote.votedId}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -705,8 +742,8 @@ const MeetingDetailPage = () => {
                     <tbody>
                       {meeting.matches.map((match, index) => (
                         <tr key={`${match.participant1Id}-${match.participant2Id}-${index}`}>
-                          <td>{participantsById[match.participant1Id]?.nickname ?? match.participant1Id}</td>
-                          <td>{participantsById[match.participant2Id]?.nickname ?? match.participant2Id}</td>
+                          <td>{participantsById[match.participant1Id]?.name ?? match.participant1Id}</td>
+                          <td>{participantsById[match.participant2Id]?.name ?? match.participant2Id}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -735,17 +772,18 @@ const MeetingDetailPage = () => {
       >
         <form id="participant-form" className="admin-form" onSubmit={handleParticipantSubmit}>
           <Input
-            name="nickname"
-            label="별명 (선택)"
-            placeholder="예: 와인러버"
-            value={participantForm.nickname}
-            onChange={handleParticipantChange}
-          />
-          <Input
             name="name"
             label="이름"
             placeholder="예: 김나영"
             value={participantForm.name}
+            onChange={handleParticipantChange}
+            required
+          />
+          <Input
+            name="phoneNumber"
+            label="전화번호"
+            placeholder="예: 010-1234-5678"
+            value={participantForm.phoneNumber}
             onChange={handleParticipantChange}
             required
           />
@@ -776,12 +814,12 @@ const MeetingDetailPage = () => {
               </label>
               <label className="admin-radio">
                 <input
-                    type="radio"
-                    name="gender"
-                    value="FEMALE"
-                    checked={participantForm.gender === 'FEMALE'}
-                    onChange={handleParticipantChange}
-                    required
+                  type="radio"
+                  name="gender"
+                  value="FEMALE"
+                  checked={participantForm.gender === 'FEMALE'}
+                  onChange={handleParticipantChange}
+                  required
                 />
                 <span>여성</span>
               </label>
@@ -796,6 +834,16 @@ const MeetingDetailPage = () => {
             placeholder="예: 2"
             value={participantForm.selectablePartnerCount}
             onChange={handleParticipantChange}
+          />
+          <Input
+            name="serviceFee"
+            type="number"
+            min="0"
+            label="서비스 요금"
+            placeholder="예: 10000"
+            value={participantForm.serviceFee}
+            onChange={handleParticipantChange}
+            required
           />
           {participantError && <p className="admin-form__error">{participantError}</p>}
         </form>
