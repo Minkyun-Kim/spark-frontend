@@ -116,6 +116,14 @@ const MeetingDetailPage = () => {
     return meeting.participants
       .slice()
       .sort((participantA, participantB) => {
+        const normalizedGenderA = (participantA.gender ?? 'UNKNOWN').toUpperCase();
+        const normalizedGenderB = (participantB.gender ?? 'UNKNOWN').toUpperCase();
+        const genderRankA = genderPriority[normalizedGenderA] ?? genderPriority.UNKNOWN;
+        const genderRankB = genderPriority[normalizedGenderB] ?? genderPriority.UNKNOWN;
+        if (genderRankA !== genderRankB) {
+          return genderRankA - genderRankB;
+        }
+
         const numberA =
           participantA.participantNumber == null
             ? Number.MAX_SAFE_INTEGER
@@ -126,13 +134,6 @@ const MeetingDetailPage = () => {
             : Number(participantB.participantNumber);
         if (numberA !== numberB) {
           return numberA - numberB;
-        }
-        const normalizedGenderA = (participantA.gender ?? 'UNKNOWN').toUpperCase();
-        const normalizedGenderB = (participantB.gender ?? 'UNKNOWN').toUpperCase();
-        const genderRankA = genderPriority[normalizedGenderA] ?? genderPriority.UNKNOWN;
-        const genderRankB = genderPriority[normalizedGenderB] ?? genderPriority.UNKNOWN;
-        if (genderRankA !== genderRankB) {
-          return genderRankA - genderRankB;
         }
         return (participantA.name ?? '').localeCompare(participantB.name ?? '');
       });
