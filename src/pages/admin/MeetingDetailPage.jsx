@@ -150,6 +150,17 @@ const MeetingDetailPage = () => {
     }, {});
   }, [meeting]);
 
+  const votesByTargetId = useMemo(() => {
+    if (!meeting?.votes) return {};
+    return meeting.votes.reduce((acc, vote) => {
+      if (!acc[vote.votedId]) {
+        acc[vote.votedId] = [];
+      }
+      acc[vote.votedId].push(vote.voterId);
+      return acc;
+    }, {});
+  }, [meeting]);
+
   const voteStatusesByParticipantId = useMemo(() => {
     if (!meeting?.voteStatuses) return {};
     return meeting.voteStatuses.reduce((acc, voteStatus) => {
@@ -471,7 +482,8 @@ const MeetingDetailPage = () => {
                     <th>이름</th>
                     <th>성별</th>
                     <th>선택 가능 인원</th>
-                    <th>선택한 이성</th>
+                    <th>내가 선택한 이성</th>
+                    <th>나를 선택한 이성</th>
                     <th>액션</th>
                   </tr>
                 </thead>
@@ -497,6 +509,27 @@ const MeetingDetailPage = () => {
                           key: matchKey ?? `${participant.participantId}-${selectedId}-${index}`,
                           selectedNumber,
                           isMatchedSelection: Boolean(selectedParticipant && matchKey && matchKeySet.has(matchKey)),
+                        };
+                      })
+                      .sort((entryA, entryB) => {
+                        const numberA = entryA.selectedNumber == null ? Number.MAX_SAFE_INTEGER : entryA.selectedNumber;
+                        const numberB = entryB.selectedNumber == null ? Number.MAX_SAFE_INTEGER : entryB.selectedNumber;
+                        if (numberA !== numberB) {
+                          return numberA - numberB;
+                        }
+                        return 0;
+                      });
+                    const selectedByPartnerEntries = (votesByTargetId[participant.participantId] ?? [])
+                      .map((voterId, index) => {
+                        const voterParticipant = participantsById[voterId];
+                        const voterNumberRaw = voterParticipant?.participantNumber;
+                        const voterNumber =
+                          voterNumberRaw == null || voterNumberRaw === '' ? null : Number(voterNumberRaw);
+                        const matchKey = buildMatchKey(participant.participantId, voterId);
+                        return {
+                          key: matchKey ?? `${voterId}-${participant.participantId}-selected-by-${index}`,
+                          selectedNumber: voterNumber,
+                          isMatchedSelection: Boolean(voterParticipant && matchKey && matchKeySet.has(matchKey)),
                         };
                       })
                       .sort((entryA, entryB) => {
@@ -561,6 +594,36 @@ const MeetingDetailPage = () => {
                         </div>
                       );
                     }
+                    let selectedByCellContent;
+                    if (selectedByPartnerEntries.length > 0) {
+                      selectedByCellContent = (
+                        <div className="meeting-participants__selection-list">
+                          {selectedByPartnerEntries.map((entry) => {
+                            const selectionClassName = [
+                              'meeting-participants__selection',
+                              entry.isMatchedSelection && 'meeting-participants__selection--matched',
+                            ]
+                              .filter(Boolean)
+                              .join(' ');
+                            const displayValue =
+                              entry.selectedNumber != null ? entry.selectedNumber : '번호 미지정';
+                            return (
+                              <span key={entry.key} className={selectionClassName}>
+                                {displayValue}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      );
+                    } else {
+                      selectedByCellContent = (
+                        <div className="meeting-participants__selection-list">
+                          <span className="meeting-participants__selection meeting-participants__selection--no-selection">
+                            선택 없음
+                          </span>
+                        </div>
+                      );
+                    }
                     return (
                       <tr key={participant.participantId} className={rowClassName}>
                         <td>{participant.participantNumber ?? '-'}</td>
@@ -569,6 +632,7 @@ const MeetingDetailPage = () => {
                         <td>{GENDER_LABEL[genderKey] ?? genderKey}</td>
                         <td>{participant.selectablePartnerCount}</td>
                         <td>{selectionCellContent}</td>
+                        <td>{selectedByCellContent}</td>
                         <td className="admin-table__actions">
                           <Button
                             variant="secondary"
