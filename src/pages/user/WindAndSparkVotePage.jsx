@@ -394,22 +394,6 @@ const WindAndSparkVotePage = () => {
           모임에서 인상 깊었던 참가자를 선택하면, 서로가 맞선택 했을 때 바로 매칭됩니다.
         </p>
         <div className="mobile-stage">
-          <div className={stageBannerClassName} role="status" aria-live="polite">
-            <span className="mobile-stage-banner__icon" role="img" aria-label={stageIconLabel}>
-              {stageIcon}
-            </span>
-            <div className="mobile-stage-banner__content">
-              <p className="mobile-stage-banner__label">
-                {stageBadgeText}
-                <span className="mobile-stage-banner__label-divider" aria-hidden="true">
-                  ·
-                </span>
-                {stageLabelText}
-              </p>
-              <h2 className="mobile-stage-banner__title">{stageTitle}</h2>
-              {stageDescription && <p className="mobile-stage-banner__description">{stageDescription}</p>}
-            </div>
-          </div>
           <ol className="mobile-stage-steps" aria-label="Wine and Spark 투표 진행 단계">
             {STAGE_ORDER.map((stageKey, index) => {
               const isCompleted = index < currentStageIndex;
@@ -429,6 +413,22 @@ const WindAndSparkVotePage = () => {
               );
             })}
           </ol>
+          <div className={stageBannerClassName} role="status" aria-live="polite">
+            <span className="mobile-stage-banner__icon" role="img" aria-label={stageIconLabel}>
+              {stageIcon}
+            </span>
+            <div className="mobile-stage-banner__content">
+              <p className="mobile-stage-banner__label">
+                {stageBadgeText}
+                <span className="mobile-stage-banner__label-divider" aria-hidden="true">
+                  ·
+                </span>
+                {stageLabelText}
+              </p>
+              <h2 className="mobile-stage-banner__title">{stageTitle}</h2>
+              {stageDescription && <p className="mobile-stage-banner__description">{stageDescription}</p>}
+            </div>
+          </div>
         </div>
 
         {stage === Stage.AUTH && (
