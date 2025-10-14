@@ -432,16 +432,6 @@ const WindAndSparkVotePage = () => {
         </div>
 
         {stage === Stage.AUTH && (
-          <div className="mobile-card mobile-card--info">
-            <h2 className="mobile-card__title">참가자 인증 안내</h2>
-            <p className="mobile-card__body">
-              투표를 시작하려면 아래에서 모임과 참가자 정보를 정확히 입력한 뒤 인증을 완료해 주세요. 진행팀이
-              안내한 참가자 번호와 입장 코드를 그대로 입력해야 다음 단계로 이동할 수 있습니다.
-            </p>
-          </div>
-        )}
-
-        {stage === Stage.AUTH && (
           <div className="mobile-card">
             <h2 className="mobile-card__title">참가자 인증</h2>
             <form className="mobile-form" onSubmit={handleAuthenticate}>
@@ -531,12 +521,6 @@ const WindAndSparkVotePage = () => {
 
         {stage === Stage.VOTE && participantInfo && (
           <>
-            <div className="mobile-card mobile-card--info">
-              <h2 className="mobile-card__title">참가자 인증이 완료되었어요!</h2>
-              <p className="mobile-card__body">
-                이제 마음에 드는 상대를 선택해 주세요. 서로가 맞선택하면 매칭이 성사됩니다.
-              </p>
-            </div>
             <div className="mobile-card">
               <h2 className="mobile-card__title">이성 선택</h2>
               <p className="mobile-card__body">
@@ -591,12 +575,6 @@ const WindAndSparkVotePage = () => {
 
         {stage === Stage.COMPLETE && (
           <>
-            <div className="mobile-card mobile-card--info">
-              <h2 className="mobile-card__title">투표가 제출되었어요!</h2>
-              <p className="mobile-card__body">
-                소중한 선택에 감사드립니다. 결과는 매칭이 완료되는 대로 개별 안내드릴게요.
-              </p>
-            </div>
             <div className="mobile-card">
               <h3 className="mobile-card__title">Love and Spark 안내</h3>
               <Link to="/love-and-spark" className="mobile-service-card">
