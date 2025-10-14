@@ -1,4 +1,6 @@
-const API_BASE_URL = '/api/user';
+import { buildApiBaseUrl } from './apiConfig.js';
+
+const API_BASE_URL = buildApiBaseUrl('/api/user');
 
 // Placeholder user API helpers. Replace with real HTTP requests when backend integration starts.
 export const userApi = {
