@@ -332,6 +332,18 @@
   border-bottom-color: rgba(15, 23, 42, 0.08);
 }
 
+.meeting-participants-table th,
+.meeting-participants-table td {
+  white-space: nowrap;
+}
+
+.meeting-participants-table th:nth-child(7),
+.meeting-participants-table th:nth-child(8),
+.meeting-participants-table td:nth-child(7),
+.meeting-participants-table td:nth-child(8) {
+  white-space: normal;
+}
+
 .meeting-participants__selection-list {
   display: flex;
   flex-wrap: wrap;

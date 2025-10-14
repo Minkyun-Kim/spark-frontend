@@ -442,7 +442,7 @@ const MeetingDetailPage = () => {
             <span className={`admin-badge admin-badge--${meeting.status.toLowerCase()}`}>
               {STATUS_LABEL[meeting.status] ?? meeting.status}
             </span>
-            <Button variant="secondary" onClick={() => openParticipantModal(null)}>
+            <Button variant="primary" onClick={() => openParticipantModal(null)}>
               + 참가자 추가
             </Button>
             <Button variant="danger" onClick={handleDeleteMeeting} disabled={deleting}>
