@@ -5,6 +5,10 @@
   background: #f1f5f9;
 }
 
+.admin-layout--sidebar-open {
+  overflow: hidden;
+}
+
 .admin-sidebar {
   background: #0f172a;
   color: #e2e8f0;
@@ -14,11 +18,44 @@
   gap: 32px;
 }
 
+.admin-sidebar__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  height: 100%;
+}
+
+.admin-sidebar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .admin-logo {
   margin: 0;
   font-size: 1.5rem;
   font-weight: 800;
   color: #f8fafc;
+}
+
+.admin-sidebar__close {
+  display: none;
+  border: 1px solid rgba(241, 245, 249, 0.4);
+  border-radius: 999px;
+  background: transparent;
+  color: #e2e8f0;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-sidebar__close:hover {
+  background: rgba(226, 232, 240, 0.15);
+  color: #ffffff;
+  border-color: rgba(226, 232, 240, 0.4);
 }
 
 .admin-sidebar nav ul {
@@ -39,6 +76,11 @@
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+.admin-sidebar nav a.active {
+  background: rgba(37, 99, 235, 0.32);
+  color: #ffffff;
+}
+
 .admin-sidebar nav a:hover {
   background: rgba(248, 250, 252, 0.12);
   color: #fff;
@@ -49,12 +91,57 @@
   flex-direction: column;
 }
 
+.admin-sidebar__backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 90;
+}
+
+.admin-sidebar__backdrop--visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
 .admin-header {
   padding: 24px 32px;
   background: #ffffff;
   border-bottom: 1px solid #e2e8f0;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
   color: #1f2937;
+}
+
+.admin-mobile-menu {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #cbd5f5;
+  background: #e2e8f0;
+  color: #0f172a;
+  font-weight: 700;
+  font-size: 0.85rem;
+  border-radius: 12px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-mobile-menu:hover {
+  background: #cbd5f5;
+  border-color: #94a3b8;
+}
+
+.admin-header__title {
+  font-weight: 700;
+  font-size: 1rem;
 }
 
 .admin-content main {
@@ -525,6 +612,116 @@
 
 @media (max-width: 1024px) {
   .admin-layout {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: 1fr;
+  }
+
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 260px;
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    z-index: 100;
+    box-shadow: 0 24px 48px -24px rgba(15, 23, 42, 0.5);
+    padding: 28px 22px;
+  }
+
+  .admin-sidebar--open {
+    transform: translateX(0);
+  }
+
+  .admin-sidebar__close {
+    display: inline-flex;
+  }
+
+  .admin-sidebar nav ul {
+    gap: 10px;
+  }
+
+  .admin-sidebar nav a {
+    font-size: 0.95rem;
+  }
+
+  .admin-mobile-menu {
+    display: inline-flex;
+  }
+
+  .admin-header {
+    justify-content: space-between;
+    padding: 20px 24px;
+  }
+
+  .admin-content main {
+    padding: 24px;
+  }
+
+  .admin-page__header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-header__meta {
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .admin-card {
+    padding: 20px;
+  }
+
+  .admin-card__header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .admin-card__header h2 {
+    font-size: 1.1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-content main {
+    padding: 20px 16px 28px;
+  }
+
+  .admin-header {
+    padding: 16px 20px;
+  }
+
+  .admin-page__header {
+    padding: 20px;
+    gap: 16px;
+  }
+
+  .admin-card {
+    padding: 18px;
+  }
+
+  .admin-card__empty {
+    padding: 24px 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-header__meta {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-header__meta .spark-button,
+  .admin-header__meta button {
+    width: 100%;
+  }
+
+  .admin-table {
+    min-width: 100%;
+  }
+
+  .meeting-participants-table {
+    min-width: 0;
   }
 }
