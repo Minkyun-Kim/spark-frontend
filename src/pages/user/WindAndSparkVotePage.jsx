@@ -12,6 +12,14 @@ const Stage = {
   COMPLETE: 'COMPLETE',
 };
 
+const STAGE_LABELS = {
+  [Stage.AUTH]: '인증',
+  [Stage.VOTE]: '투표',
+  [Stage.COMPLETE]: '완료',
+};
+
+const STAGE_ORDER = [Stage.AUTH, Stage.VOTE, Stage.COMPLETE];
+
 const WindAndSparkVotePage = () => {
   const [activeMeetings, setActiveMeetings] = useState([]);
   const [meetingsLoading, setMeetingsLoading] = useState(true);
@@ -31,11 +39,19 @@ const WindAndSparkVotePage = () => {
   const [participantNumbers, setParticipantNumbers] = useState(null);
   const [participantNumbersError, setParticipantNumbersError] = useState('');
   const [stage, setStage] = useState(Stage.AUTH);
+  const selectableCount = participantInfo?.selectablePartnerCount ?? 0;
+  const [stagePulse, setStagePulse] = useState(false);
 
   const [selectedPartners, setSelectedPartners] = useState([]);
   const [hasSelectedNone, setHasSelectedNone] = useState(false);
   const [voteError, setVoteError] = useState('');
   const [submittingVote, setSubmittingVote] = useState(false);
+
+  useEffect(() => {
+    setStagePulse(true);
+    const timer = setTimeout(() => setStagePulse(false), 700);
+    return () => clearTimeout(timer);
+  }, [stage]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -113,6 +129,67 @@ const WindAndSparkVotePage = () => {
 
     return [...candidates].sort((a, b) => a - b);
   }, [participantInfo, participantNumbers]);
+
+  const currentStageIndex = Math.max(STAGE_ORDER.indexOf(stage), 0);
+  const participantNickname = participantInfo?.nickname ?? '';
+
+  const stageMeta = useMemo(() => {
+    const nicknamePrefix = stage === Stage.VOTE && participantNickname ? `${participantNickname}님, ` : '';
+    const selectableText =
+      selectableCount > 0
+        ? `최대 ${selectableCount}명까지 선택 가능한 단계예요.`
+        : '원하는 만큼 자유롭게 선택할 수 있는 단계예요.';
+    const badgeText = `STEP ${currentStageIndex + 1}`;
+
+    switch (stage) {
+      case Stage.AUTH:
+        return {
+          icon: '🔐',
+          iconLabel: '참가자 인증 단계',
+          title: '참가자 인증을 완료해 주세요',
+          description: '모임과 참가자 정보를 정확히 입력하면 투표를 시작할 수 있어요.',
+          className: 'mobile-stage-banner--auth',
+          badge: badgeText,
+        };
+      case Stage.VOTE:
+        return {
+          icon: '🗳️',
+          iconLabel: '투표 단계',
+          title: '이제 마음에 드는 상대를 선택할 차례예요',
+          description: `${nicknamePrefix}${selectableText}`,
+          className: 'mobile-stage-banner--vote',
+          badge: badgeText,
+        };
+      case Stage.COMPLETE:
+        return {
+          icon: '🎉',
+          iconLabel: '투표 완료 단계',
+          title: '투표가 성공적으로 제출되었어요',
+          description: '맞선택이 되면 진행팀이 개별로 연락드릴게요. 참여해 주셔서 감사합니다!',
+          className: 'mobile-stage-banner--complete',
+          badge: badgeText,
+        };
+      default:
+        return {
+          icon: 'ℹ️',
+          iconLabel: '진행 단계',
+          title: '진행 상황을 확인하세요',
+          description: '',
+          className: 'mobile-stage-banner--auth',
+          badge: badgeText,
+        };
+    }
+  }, [currentStageIndex, participantNickname, selectableCount, stage]);
+
+  const stageBannerClassName = ['mobile-stage-banner', stageMeta.className, stagePulse && 'mobile-stage-banner--pulse']
+    .filter(Boolean)
+    .join(' ');
+  const stageLabelText = STAGE_LABELS[stage] ?? '단계';
+  const stageBadgeText = stageMeta.badge ?? `STEP ${currentStageIndex + 1}`;
+  const stageIcon = stageMeta.icon ?? 'ℹ️';
+  const stageIconLabel = stageMeta.iconLabel ?? `${stageLabelText} 단계`;
+  const stageTitle = stageMeta.title ?? '';
+  const stageDescription = stageMeta.description ?? '';
 
   const handleAuthInputChange = (field) => (event) => {
     setAuthError('');
@@ -304,7 +381,6 @@ const WindAndSparkVotePage = () => {
     }
   };
 
-  const selectableCount = participantInfo?.selectablePartnerCount ?? 0;
   const canSubmitVote =
     stage === Stage.VOTE &&
     !submittingVote &&
@@ -317,6 +393,43 @@ const WindAndSparkVotePage = () => {
         <p className="mobile-description">
           모임에서 인상 깊었던 참가자를 선택하면, 서로가 맞선택 했을 때 바로 매칭됩니다.
         </p>
+        <div className="mobile-stage">
+          <div className={stageBannerClassName} role="status" aria-live="polite">
+            <span className="mobile-stage-banner__icon" role="img" aria-label={stageIconLabel}>
+              {stageIcon}
+            </span>
+            <div className="mobile-stage-banner__content">
+              <p className="mobile-stage-banner__label">
+                {stageBadgeText}
+                <span className="mobile-stage-banner__label-divider" aria-hidden="true">
+                  ·
+                </span>
+                {stageLabelText}
+              </p>
+              <h2 className="mobile-stage-banner__title">{stageTitle}</h2>
+              {stageDescription && <p className="mobile-stage-banner__description">{stageDescription}</p>}
+            </div>
+          </div>
+          <ol className="mobile-stage-steps" aria-label="Wine and Spark 투표 진행 단계">
+            {STAGE_ORDER.map((stageKey, index) => {
+              const isCompleted = index < currentStageIndex;
+              const isActive = index === currentStageIndex;
+              const stepClassName = [
+                'mobile-stage-step',
+                isCompleted && 'mobile-stage-step--completed',
+                isActive && 'mobile-stage-step--active',
+              ]
+                .filter(Boolean)
+                .join(' ');
+              return (
+                <li key={stageKey} className={stepClassName} aria-current={isActive ? 'step' : undefined}>
+                  <span className="mobile-stage-step__dot">{isCompleted ? '✓' : index + 1}</span>
+                  <span className="mobile-stage-step__label">{STAGE_LABELS[stageKey]}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
 
         {stage === Stage.AUTH && (
           <div className="mobile-card mobile-card--info">
